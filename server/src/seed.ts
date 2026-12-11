@@ -10,10 +10,10 @@ export function seed() {
   db.exec("DELETE FROM reservations; DELETE FROM waitlist; DELETE FROM tables;");
 
   const tables: [string, number, string, number, number][] = [
-    ["W1", 2, "Window", 8, 14], ["W2", 2, "Window", 8, 38], ["W3", 4, "Window", 8, 62], ["W4", 4, "Window", 8, 86],
-    ["M1", 4, "Main", 36, 20], ["M2", 4, "Main", 36, 50], ["M3", 6, "Main", 36, 80],
-    ["M4", 2, "Main", 60, 20], ["M5", 6, "Main", 60, 50], ["M6", 8, "Main", 60, 80],
-    ["P1", 4, "Patio", 88, 30], ["P2", 2, "Patio", 88, 70],
+    ["W1", 2, "Window", 10, 16], ["W2", 2, "Window", 10, 38], ["W3", 4, "Window", 11, 60], ["W4", 4, "Window", 11, 81],
+    ["M1", 4, "Main", 32, 22], ["M2", 4, "Main", 32, 48], ["M3", 6, "Main", 33, 72],
+    ["M4", 2, "Main", 53, 22], ["M5", 6, "Main", 55, 48], ["M6", 8, "Main", 59, 72],
+    ["P1", 4, "Patio", 89, 30], ["P2", 2, "Patio", 89, 62],
   ];
   const insT = db.prepare("INSERT INTO tables (name, capacity, zone, x, y) VALUES (?,?,?,?,?)");
   tables.forEach((t) => insT.run(...t));

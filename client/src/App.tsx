@@ -71,7 +71,7 @@ export default function App() {
               <div className="flex flex-wrap gap-2">{(["free", "soon", "seated", "cleaning"] as const).map((v) => <Badge key={v} view={v} />)}</div>
             </div>
             {view === "floor"
-              ? <FloorPlan tables={state.tables} suggestions={state.suggestions} selected={selected} onSelect={setSelected} />
+              ? <FloorPlan tables={state.tables} suggestions={state.suggestions} selected={selected} onSelect={setSelected} now={state.now} />
               : <Timeline tables={state.tables} reservations={state.reservations} now={state.now} onSelect={(id) => { setSelected(id); }} />}
           </section>
           <TableDetail table={table} state={state} busy={busy} act={act} />

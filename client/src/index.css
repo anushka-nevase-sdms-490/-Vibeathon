@@ -25,3 +25,20 @@ body { @apply bg-ink text-cream font-sans antialiased; font-variant-numeric: tab
 @keyframes pulse-ring { 0%,100% { box-shadow: 0 0 0 0 rgb(233 162 59 / .55); } 50% { box-shadow: 0 0 0 8px rgb(233 162 59 / 0); } }
 .suggest-pulse { animation: pulse-ring 2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .suggest-pulse { animation: none; } }
+
+/* Warm wood floor seen from above: planks + subtle grain */
+.floor-wood {
+  background-color: #1d1712;
+  background-image:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / .28) 0 1px, transparent 1px 72px),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / .018) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, rgb(233 162 59 / .05), transparent 40%);
+}
+/* Patio: stone tiles */
+.floor-patio {
+  background-color: #1a1b18;
+  background-image:
+    linear-gradient(rgb(255 255 255 / .04) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / .04) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
