@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  Bot, CalendarPlus, Receipt, Sparkles, Loader2, Maximize2, Minimize2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox, LayoutGrid, CalendarRange,
+  CalendarPlus, Receipt, Sparkles, Loader2, Maximize2, Minimize2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox, LayoutGrid, CalendarRange,
   Heart, Cake, Baby, Star, X,
 } from "lucide-react";
 import { api, ApiError, hhmm, minsBetween } from "./api";
@@ -20,9 +20,7 @@ export default function App() {
   const [state, setState] = useState<State | null>(null);
   const [loadError, setLoadError] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
-  const [tab, setTab] = useState<"next" | "bookings" | "walkins" | "auto">("next");
-  const [auto, setAuto] = useState(false); // Autopilot: the system seats, holds and releases tables by itself
-  const [log, setLog] = useState<AutoEntry[]>([]);
+  const [tab, setTab] = useState<"next" | "bookings" | "walkins">("next");
   const [replay, setReplay] = useState<Booked | null>(null); // animated replay after a booking
   const [brief, setBrief] = useState<Brief | "loading" | null>(null);
   const [view, setView] = useState<"floor" | "timeline" | "bills">("floor");
@@ -53,25 +51,6 @@ export default function App() {
   }, []);
 
   useEffect(() => { load(); const h = setInterval(load, 15000); return () => clearInterval(h); }, [load]);
-
-  // Autopilot loop: every 8 s the server decides and acts; we show each decision with its reason.
-  useEffect(() => {
-    if (!auto) return;
-    let stop = false;
-    const tick = async () => {
-      try {
-        const r = await api<{ at: string; actions: Omit<AutoEntry, "id" | "at">[] }>("/autopilot/tick", { method: "POST" });
-        if (stop) return;
-        setLog((old) => {
-          const fresh = r.actions.filter((a) => a.kind !== "hold" || !old.some((o) => o.text === a.text));
-          return [...fresh.map((a) => ({ ...a, at: r.at, id: ++toastId.current })), ...old].slice(0, 60);
-        });
-        if (r.actions.some((a) => a.kind !== "hold")) load();
-      } catch { /* next tick retries */ }
-    };
-    tick(); const h = setInterval(tick, 8000);
-    return () => { stop = true; clearInterval(h); };
-  }, [auto, load]);
 
   const act = useCallback<Act>(async (fn, ok) => {
     setBusy(true);
@@ -172,7 +151,7 @@ export default function App() {
           {/* Right column: one panel, three tabs, scrolls inside itself */}
           <aside className="card flex flex-col overflow-hidden rounded-xl lg:min-h-0">
             <div role="tablist" className="flex shrink-0 overflow-x-auto border-b border-line px-1">
-              {([["next", "Next up", state.suggestions.length], ["bookings", "Reservations", state.reservations.filter((r) => r.status === "booked").length], ["walkins", "Walk-ins", state.waitlist.length], ["auto", "AI log", log.length]] as const).map(([k, label, n]) => (
+              {([["next", "Next up", state.suggestions.length], ["bookings", "Reservations", state.reservations.filter((r) => r.status === "booked").length], ["walkins", "Walk-ins", state.waitlist.length]] as const).map(([k, label, n]) => (
                 <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
                   className={`-mb-px flex items-center gap-1 whitespace-nowrap border-b-2 px-2 py-3 text-[13px] font-medium transition ${tab === k ? "border-emerald text-cream" : "border-transparent text-muted hover:text-cream"}`}>
                   {label}<span className={`rounded-full px-1.5 text-[11px] font-semibold ${tab === k ? "bg-emerald text-white" : "bg-raised text-muted"}`}>{n}</span>
@@ -182,8 +161,7 @@ export default function App() {
             <div className="min-h-0 flex-1 overflow-y-auto">
               {tab === "next" ? <NextUp state={state} busy={busy} act={act} onPick={(id) => { setSelected(id); setView("floor"); }} />
                 : tab === "bookings" ? <Bookings list={state.reservations} now={state.now} busy={busy} act={act} onPick={(id) => { setSelected(id); setView("floor"); }} />
-                : tab === "walkins" ? <Walkins state={state} act={act} toast={toast} reload={load} />
-                : <AutoFeed log={log} auto={auto} setAuto={setAuto} />}
+                : <Walkins state={state} act={act} toast={toast} reload={load} />}
             </div>
           </aside>
         </div>
@@ -217,42 +195,6 @@ function BriefCard({ brief, onClose, onRefresh }: { brief: Brief | "loading"; on
         ? <p className="mt-2 flex items-center gap-2 text-sm text-violet-800"><Loader2 className="size-4 animate-spin" /> AI is reading tonight's bookings, guests and floor…</p>
         : <ul className="mt-2 grid gap-x-6 gap-y-1 text-sm text-gray-800 md:grid-cols-2">{brief.points.map((p, i) => <li key={i} className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-violet-500" />{p}</li>)}</ul>}
     </section>
-  );
-}
-
-/* ------------------------------ Autopilot ------------------------------ */
-
-type AutoEntry = { id: number; at: string; kind: "seat" | "noshow" | "ready" | "hold"; text: string; why: string };
-const AUTO_STYLE: Record<AutoEntry["kind"], { label: string; cls: string }> = {
-  seat: { label: "Seated", cls: "bg-green-100 text-green-800" },
-  noshow: { label: "No-show", cls: "bg-red-100 text-red-800" },
-  ready: { label: "Ready", cls: "bg-sky-100 text-sky-800" },
-  hold: { label: "Held", cls: "bg-amber-100 text-amber-800" },
-};
-
-function AutoFeed({ log, auto, setAuto }: { log: AutoEntry[]; auto: boolean; setAuto: (v: boolean) => void }) {
-  return (
-    <div className="space-y-2 p-3">
-      <div className="rounded-lg border border-violet-200 bg-violet-50 p-3 text-sm text-violet-900">
-        <p className="flex items-center gap-2 font-semibold"><Bot className="size-4" /> Autopilot {auto ? "is running the floor" : "is off"}</p>
-        <p className="mt-1 text-xs leading-relaxed text-violet-800">
-          Every few seconds it decides by itself: seats arriving bookings, gives free tables to the best walk-in, holds tables for upcoming bookings,
-          releases no-shows (stricter for guests with past no-shows, kinder to VIPs) and marks reset tables ready. Every decision is logged with its reason.
-        </p>
-        {!auto && <button onClick={() => setAuto(true)} className="mt-2 rounded-md bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700">Turn on Autopilot</button>}
-      </div>
-      {log.length === 0 ? <p className="p-4 text-center text-sm text-muted">{auto ? "Watching the floor… no action needed yet." : "No decisions yet."}</p>
-        : log.map((e) => (
-          <div key={e.id} className="rise rounded-lg border border-line bg-white p-3">
-            <div className="flex items-center gap-2">
-              <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${AUTO_STYLE[e.kind].cls}`}>{AUTO_STYLE[e.kind].label}</span>
-              <span className="text-sm font-medium">{e.text}</span>
-              <span className="ml-auto text-xs text-muted">{hhmm(e.at)}</span>
-            </div>
-            <p className="mt-1 text-xs text-muted"><b className="font-semibold text-violet-700">Why:</b> {e.why}</p>
-          </div>
-        ))}
-    </div>
   );
 }
 

@@ -13,7 +13,6 @@ Restaurants still juggle a paper book, the phone and the host's memory. The resu
 | | Feature | What it does |
 |---|---|---|
 | 1 | **Smart booking** | Form checks every input. The server picks the **smallest free table that fits** for the whole 90-minute slot and says why. |
-| AI | **Autopilot (hands-free floor)** | One switch and the system runs service by itself every few seconds: seats arriving bookings, gives each free table to the best walk-in, holds tables for upcoming bookings, releases no-shows (grace 10 min for guests with past no-shows, 25 min for VIPs, 15 otherwise) and marks reset tables ready. Every decision appears in the **AI log** with its reason, so the manager can audit it. |
 | 3D | **Live 3D restaurant (unique)** | A real 3D model of the dining room (Three.js): tables, chairs, walls, windows, bar, plants. Seated guests appear in their chairs, lit candles on busy tables, colour glow = table status, pulsing ring = "Who's next". Drag to rotate, scroll to zoom, click a table for details. Works with the Service Forecast slider too. 2D plan is one click away. |
 | ★ | **Guest booking page** (`/book`) | A separate, customer-facing page in a warm marigold style: pick guests, day and a live time slot (full times are crossed out), enter phone (regulars are welcomed back by guest memory), add an occasion, and get a booking ticket with a code. Guests can cancel from the ticket. Bookings appear live on the host screen. |
 | 1c | **Booking replay + cancel** | After every booking, a short animated replay plays: the table is held, the guest walks from the entrance to their table, and the steps tick off (confirmed → held → arrives → walks → seated). One click cancels the booking and frees the table. |
@@ -32,9 +31,9 @@ Restaurants still juggle a paper book, the phone and the host's memory. The resu
 |---|---|---|
 | ![](docs/screenshots/06-forecast.png) | ![](docs/screenshots/07-guest-memory.png) | ![](docs/screenshots/02-clash-blocked.png) |
 
-| Autopilot (decisions with reasons) | Live 3D restaurant | Pick a table on the floor plan |
+| Guest booking page | Live 3D restaurant | Pick a table on the floor plan |
 |---|---|---|
-| ![](docs/screenshots/10-autopilot.png) | ![](docs/screenshots/09-3d-floor.png) | ![](docs/screenshots/08-table-picker.png) |
+| ![](docs/screenshots/13-guest-booking.png) | ![](docs/screenshots/09-3d-floor.png) | ![](docs/screenshots/08-table-picker.png) |
 
 ## How to run
 Needs Node 20+.
@@ -61,7 +60,6 @@ flowchart LR
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/state` | Everything the screen needs: tables, bookings, waitlist, suggestions, stats |
-| POST | `/api/autopilot/tick` | Autopilot: decide and act once, returns each action with its reason |
 | GET | `/api/guest?phone=` | Guest memory: visits, no-shows, VIP / risk flags |
 | GET | `/api/availability` | Preview which table a party would get, or alternative times |
 | POST | `/api/reservations` | Create a booking (409 + alternatives if full) |
