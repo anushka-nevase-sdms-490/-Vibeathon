@@ -10,11 +10,34 @@ type Done = { id: number; table: string; name: string; party: number; date: stri
 const pad = (n: number) => String(n).padStart(2, "0");
 const isoDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const SLOTS = Array.from({ length: 22 }, (_, i) => { const m = 12 * 60 + i * 30; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; }); // 12:00 … 22:30
+
+type Theme = Record<"accent" | "accentText" | "accentSoft" | "accentBorder" | "accentBorderHover" | "onAccent" | "muted" | "faint" | "card" | "input" | "chipOff" | "disabled" | "err" | "primaryBtn" | "ticketWrap", string>;
+const DARK: Theme = {
+  accent: "text-[#f5b83d]", accentText: "text-[#f8d58a]", accentSoft: "bg-[#f5b83d]/15", accentBorder: "border-[#f5b83d]/30", accentBorderHover: "hover:border-[#f5b83d] hover:bg-[#f5b83d]/10",
+  onAccent: "border-[#f5b83d] bg-[#f5b83d] text-[#2a1708]", muted: "text-[#e9dcc5]/70", faint: "text-[#e9dcc5]/50",
+  card: "rounded-3xl border border-[#f5b83d]/20 bg-[#1f1410]/80 p-5 shadow-2xl shadow-black/40 backdrop-blur sm:p-7",
+  input: "guest-input", chipOff: "border-white/15 text-[#e9dcc5]/70 hover:border-[#f5b83d]/50", disabled: "cursor-not-allowed border-white/5 text-white/25 line-through",
+  err: "border-red-400/30 bg-red-500/10 text-red-200",
+  primaryBtn: "bg-gradient-to-r from-[#f5b83d] to-[#e8892b] text-[#2a1708] shadow-xl shadow-[#e8892b]/25",
+  ticketWrap: "",
+};
+const LIGHT: Theme = {
+  accent: "text-emerald", accentText: "text-emerald-2", accentSoft: "bg-emerald/10", accentBorder: "border-line", accentBorderHover: "hover:border-emerald hover:bg-emerald/5",
+  onAccent: "border-emerald bg-emerald text-white", muted: "text-muted", faint: "text-muted",
+  card: "rounded-xl border border-line bg-white p-5",
+  input: "rounded-md border border-line bg-white px-3 py-2 text-sm outline-none focus:border-emerald focus:ring-2 focus:ring-emerald/20",
+  chipOff: "border-line text-muted hover:border-emerald/50", disabled: "cursor-not-allowed border-line/60 bg-raised text-gray-300 line-through",
+  err: "border-red-200 bg-red-50 text-red-700",
+  primaryBtn: "bg-emerald text-white shadow-sm hover:bg-emerald-2",
+  ticketWrap: "",
+};
+
 const OCCASIONS = ["Birthday", "Anniversary", "Business", "Date night"];
 
-export default function GuestBooking() {
+export default function GuestBooking({ embedded = false, onBooked }: { embedded?: boolean; onBooked?: () => void } = {}) {
+  const T = embedded ? LIGHT : DARK;
   const today = useMemo(() => new Date(), []);
-  useEffect(() => { document.title = "Book a table — Marigold Lounge, Koregaon Park"; }, []);
+  useEffect(() => { if (!embedded) document.title = "Book a table — Marigold Lounge, Koregaon Park"; }, [embedded]);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() + i); return d; }), [today]);
   const [party, setParty] = useState(2);
   const [date, setDate] = useState(isoDay(today));
@@ -58,17 +81,104 @@ export default function GuestBooking() {
     try {
       const r = await api<{ id: number; table: string }>("/reservations", { method: "POST",
         body: { guestName: name.trim(), phone: phone.trim(), partySize: party, date, time, notes: [occasion, notes.trim()].filter(Boolean).join(" · ") } });
-      setDone({ id: r.id, table: r.table, name: name.trim(), party, date, time });
+      setDone({ id: r.id, table: r.table, name: name.trim(), party, date, time }); onBooked?.();
     } catch (e) { setErr(e instanceof ApiError ? e.message : "Something went wrong. Please try again."); }
     finally { setSaving(false); }
   };
   const cancel = async () => {
     if (!done) return;
     setSaving(true);
-    try { await api(`/reservations/${done.id}`, { method: "PATCH", body: { status: "cancelled" } }); setCancelled(true); }
+    try { await api(`/reservations/${done.id}`, { method: "PATCH", body: { status: "cancelled" } }); setCancelled(true); onBooked?.(); }
     catch { setErr("Could not cancel. Please call us."); }
     finally { setSaving(false); }
   };
+
+  const form = (<>
+          {done ? (
+      <Ticket T={T} done={done} cancelled={cancelled} saving={saving} onCancel={cancel} onNew={() => { setDone(null); setCancelled(false); setTime(null); setNotes(""); setOccasion(null); }} />
+    ) : (
+      <div className={embedded ? "space-y-5" : "space-y-6"}>
+        <Step T={T} n={1} title="How many guests?" Icon={Users}>
+          <div className="flex items-center gap-3">
+            <button aria-label="Fewer guests" onClick={() => setParty((p) => Math.max(1, p - 1))} className={`grid size-11 place-items-center rounded-full border ${T.accentBorder} ${T.accentBorderHover}`}><Minus className="size-4" /></button>
+            <span className={`w-16 text-center text-4xl tabular-nums ${embedded ? "font-semibold" : "font-serif"}`} aria-live="polite">{party}</span>
+            <button aria-label="More guests" onClick={() => setParty((p) => Math.min(8, p + 1))} className={`grid size-11 place-items-center rounded-full border ${T.accentBorder} ${T.accentBorderHover}`}><Plus className="size-4" /></button>
+            <span className={`text-sm ${T.muted}`}>{party === 8 ? "For 9+ please call us" : "guests"}</span>
+          </div>
+        </Step>
+
+        <Step T={T} n={2} title="Choose a day" Icon={CalendarDays}>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {days.map((d, i) => { const v = isoDay(d); const on = v === date; return (
+              <button key={v} onClick={() => setDate(v)} aria-pressed={on}
+                className={`min-w-[64px] rounded-2xl border px-3 py-2 text-center transition ${on ? T.onAccent : `${T.accentBorder} ${T.accentBorderHover}`}`}>
+                <span className="block text-[11px] font-semibold uppercase tracking-wider opacity-80">{i === 0 ? "Today" : i === 1 ? "Tmrw" : d.toLocaleDateString("en-IN", { weekday: "short" })}</span>
+                <span className={`block text-2xl leading-tight ${embedded ? "font-semibold" : "font-serif"}`}>{d.getDate()}</span>
+                <span className="block text-[11px] opacity-70">{d.toLocaleDateString("en-IN", { month: "short" })}</span>
+              </button>); })}
+          </div>
+        </Step>
+
+        <Step T={T} n={3} title="Pick a time" Icon={Clock}>
+          {!loaded ? <p className={`flex items-center gap-2 text-sm ${T.muted}`}><Loader2 className="size-4 animate-spin" /> Checking live table availability…</p>
+            : slots.length === 0 ? <p className={`text-sm ${T.muted}`}>No more seatings today — please choose another day.</p>
+            : <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                {slots.map((s) => { const ok = avail[s]; const on = time === s; return (
+                  <button key={s} disabled={!ok} onClick={() => setTime(s)} aria-pressed={on}
+                    title={ok ? "Table available" : "Fully booked"}
+                    className={`rounded-xl border px-1 py-2 text-sm font-semibold tabular-nums transition ${on ? `${T.onAccent} shadow-md` : ok ? `${T.accentBorder} ${T.accentBorderHover}` : T.disabled}`}>
+                    {t12(s)}
+                  </button>); })}
+              </div>}
+          {loaded && slots.length > 0 && <p className={`mt-2 text-xs ${T.faint}`}>Live from our floor — crossed-out times are fully booked for {party}.</p>}
+        </Step>
+
+        <Step T={T} n={4} title="Your details" Icon={Star}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="Phone number" aria-label="Phone number" className={T.input} />
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" aria-label="Full name" className={T.input} />
+          </div>
+          {guest && (guest.risk
+            ? <p className={`mt-2 text-sm ${T.accentText}`}>Welcome back! We'll send a reminder before your visit.</p>
+            : <p className={`mt-2 flex items-center gap-2 text-sm ${T.accentText}`}><Star className="size-4 fill-amber-400 text-amber-500" /> Welcome back{guest.name ? `, ${guest.name.split(" ")[0]}` : ""}! {guest.visits} visits{guest.vip ? " — you're one of our regulars ✨" : ""}</p>)}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {OCCASIONS.map((o) => (
+              <button key={o} onClick={() => setOccasion(occasion === o ? null : o)} aria-pressed={occasion === o}
+                className={`rounded-full border px-3 py-1 text-xs font-medium transition ${occasion === o ? T.onAccent : T.chipOff}`}>{o}</button>
+            ))}
+          </div>
+          <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={150} placeholder="Allergies or requests (optional)" aria-label="Requests" className={`${T.input} mt-3 w-full`} />
+        </Step>
+
+        {err && <p role="alert" className={`rounded-xl border px-3 py-2 text-sm ${T.err}`}>{err}</p>}
+        <button onClick={submit} disabled={saving}
+          className={`flex w-full items-center justify-center gap-2 py-3.5 text-base font-bold transition hover:brightness-110 disabled:opacity-60 ${embedded ? "rounded-lg" : "rounded-2xl"} ${T.primaryBtn}`}>
+          {saving && <Loader2 className="size-5 animate-spin" />}
+          {time ? `Reserve for ${party} · ${t12(time)}` : "Reserve a table"}
+        </button>
+      </div>
+    )}
+  </>);
+
+  if (embedded) return (
+    <div className="grid gap-4 p-1 xl:grid-cols-[minmax(0,1fr)_280px]">
+      <section aria-label="Book a table" className={T.card}>{form}</section>
+      <aside className="h-fit space-y-3 rounded-xl border border-line bg-raised/40 p-4 text-sm">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald">Guest booking</p>
+        <p className="text-muted">The same flow guests use online. Bookings land on the floor plan and in Reservations instantly.</p>
+        <ul className="space-y-1.5 text-muted">
+          <li className="flex items-center gap-2"><MapPin className="size-4 text-emerald" /> Lane 6, Koregaon Park, Pune</li>
+          <li className="flex items-center gap-2"><Clock className="size-4 text-emerald" /> Open daily · 12 PM – 11 PM</li>
+        </ul>
+        <div className="flex flex-wrap gap-1.5 text-xs">
+          {["Instant confirmation", "Best table picked", "Free cancellation"].map((t) => (
+            <span key={t} className="flex items-center gap-1 rounded-full bg-emerald/10 px-2 py-0.5 font-medium text-emerald-2"><Check className="size-3" /> {t}</span>
+          ))}
+        </div>
+        <a href="/book" target="_blank" rel="noreferrer" className="inline-block text-xs font-semibold text-emerald hover:underline">Open the public guest page ↗</a>
+      </aside>
+    </div>
+  );
 
   return (
     <div className="guest-page min-h-screen text-[#fbf3e4]">
@@ -95,99 +205,34 @@ export default function GuestBooking() {
         </section>
 
         {/* ---------- Booking card ---------- */}
-        <section aria-label="Book a table" className="rounded-3xl border border-[#f5b83d]/20 bg-[#1f1410]/80 p-5 shadow-2xl shadow-black/40 backdrop-blur sm:p-7">
-          {done ? (
-            <Ticket done={done} cancelled={cancelled} saving={saving} onCancel={cancel} onNew={() => { setDone(null); setCancelled(false); setTime(null); setNotes(""); setOccasion(null); }} />
-          ) : (
-            <div className="space-y-6">
-              <Step n={1} title="How many guests?" Icon={Users}>
-                <div className="flex items-center gap-3">
-                  <button aria-label="Fewer guests" onClick={() => setParty((p) => Math.max(1, p - 1))} className="grid size-11 place-items-center rounded-full border border-[#f5b83d]/40 hover:bg-[#f5b83d]/15"><Minus className="size-4" /></button>
-                  <span className="w-16 text-center font-serif text-4xl tabular-nums" aria-live="polite">{party}</span>
-                  <button aria-label="More guests" onClick={() => setParty((p) => Math.min(8, p + 1))} className="grid size-11 place-items-center rounded-full border border-[#f5b83d]/40 hover:bg-[#f5b83d]/15"><Plus className="size-4" /></button>
-                  <span className="text-sm text-[#e9dcc5]/60">{party === 8 ? "For 9+ please call us" : "guests"}</span>
-                </div>
-              </Step>
-
-              <Step n={2} title="Choose a day" Icon={CalendarDays}>
-                <div className="flex gap-2 overflow-x-auto pb-1">
-                  {days.map((d, i) => { const v = isoDay(d); const on = v === date; return (
-                    <button key={v} onClick={() => setDate(v)} aria-pressed={on}
-                      className={`min-w-[64px] rounded-2xl border px-3 py-2 text-center transition ${on ? "border-[#f5b83d] bg-[#f5b83d] text-[#2a1708]" : "border-[#f5b83d]/25 hover:border-[#f5b83d]/60"}`}>
-                      <span className="block text-[11px] font-semibold uppercase tracking-wider opacity-80">{i === 0 ? "Today" : i === 1 ? "Tmrw" : d.toLocaleDateString("en-IN", { weekday: "short" })}</span>
-                      <span className="block font-serif text-2xl leading-tight">{d.getDate()}</span>
-                      <span className="block text-[11px] opacity-70">{d.toLocaleDateString("en-IN", { month: "short" })}</span>
-                    </button>); })}
-                </div>
-              </Step>
-
-              <Step n={3} title="Pick a time" Icon={Clock}>
-                {!loaded ? <p className="flex items-center gap-2 text-sm text-[#e9dcc5]/70"><Loader2 className="size-4 animate-spin" /> Checking live table availability…</p>
-                  : slots.length === 0 ? <p className="text-sm text-[#e9dcc5]/70">No more seatings today — please choose another day.</p>
-                  : <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
-                      {slots.map((s) => { const ok = avail[s]; const on = time === s; return (
-                        <button key={s} disabled={!ok} onClick={() => setTime(s)} aria-pressed={on}
-                          title={ok ? "Table available" : "Fully booked"}
-                          className={`rounded-xl border px-1 py-2 text-sm font-semibold tabular-nums transition ${on ? "border-[#f5b83d] bg-[#f5b83d] text-[#2a1708] shadow-lg shadow-[#f5b83d]/30" : ok ? "border-[#f5b83d]/30 hover:border-[#f5b83d] hover:bg-[#f5b83d]/10" : "cursor-not-allowed border-white/5 text-white/25 line-through"}`}>
-                          {t12(s)}
-                        </button>); })}
-                    </div>}
-                {loaded && slots.length > 0 && <p className="mt-2 text-xs text-[#e9dcc5]/50">Live from our floor — crossed-out times are fully booked for {party}.</p>}
-              </Step>
-
-              <Step n={4} title="Your details" Icon={Star}>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="Phone number" aria-label="Phone number" className="guest-input" />
-                  <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" aria-label="Full name" className="guest-input" />
-                </div>
-                {guest && (guest.risk
-                  ? <p className="mt-2 text-sm text-[#f8d58a]">Welcome back! We'll send a reminder before your visit.</p>
-                  : <p className="mt-2 flex items-center gap-2 text-sm text-[#f8d58a]"><Star className="size-4 fill-[#f5b83d] text-[#f5b83d]" /> Welcome back{guest.name ? `, ${guest.name.split(" ")[0]}` : ""}! {guest.visits} visits{guest.vip ? " — you're one of our regulars ✨" : ""}</p>)}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {OCCASIONS.map((o) => (
-                    <button key={o} onClick={() => setOccasion(occasion === o ? null : o)} aria-pressed={occasion === o}
-                      className={`rounded-full border px-3 py-1 text-xs font-medium transition ${occasion === o ? "border-[#f5b83d] bg-[#f5b83d]/20 text-[#f8d58a]" : "border-white/15 text-[#e9dcc5]/70 hover:border-[#f5b83d]/50"}`}>{o}</button>
-                  ))}
-                </div>
-                <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={150} placeholder="Allergies or requests (optional)" aria-label="Requests" className="guest-input mt-3 w-full" />
-              </Step>
-
-              {err && <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">{err}</p>}
-              <button onClick={submit} disabled={saving}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#f5b83d] to-[#e8892b] py-4 text-base font-bold text-[#2a1708] shadow-xl shadow-[#e8892b]/25 transition hover:brightness-110 disabled:opacity-60">
-                {saving && <Loader2 className="size-5 animate-spin" />}
-                {time ? `Reserve for ${party} · ${t12(time)}` : "Reserve a table"}
-              </button>
-            </div>
-          )}
-        </section>
+        <section aria-label="Book a table" className={T.card}>{form}</section>
       </div>
     </div>
   );
 }
 
-function Step({ n, title, Icon, children }: { n: number; title: string; Icon: typeof Users; children: React.ReactNode }) {
+function Step({ T, n, title, Icon, children }: { T: Theme; n: number; title: string; Icon: typeof Users; children: React.ReactNode }) {
   return (
     <div>
       <p className="mb-2.5 flex items-center gap-2 text-sm font-semibold">
-        <span className="grid size-6 place-items-center rounded-full bg-[#f5b83d]/15 text-xs text-[#f5b83d]">{n}</span>
-        <Icon className="size-4 text-[#f5b83d]" /> {title}
+        <span className={`grid size-6 place-items-center rounded-full text-xs ${T.accentSoft} ${T.accent}`}>{n}</span>
+        <Icon className={`size-4 ${T.accent}`} /> {title}
       </p>
       {children}
     </div>
   );
 }
 
-function Ticket({ done, cancelled, saving, onCancel, onNew }: { done: Done; cancelled: boolean; saving: boolean; onCancel: () => void; onNew: () => void }) {
+function Ticket({ T, done, cancelled, saving, onCancel, onNew }: { T: Theme; done: Done; cancelled: boolean; saving: boolean; onCancel: () => void; onNew: () => void }) {
   const code = `MGL-${String(done.id).padStart(4, "0")}`;
   const day = new Date(`${done.date}T00:00`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
   return (
     <div className="rise text-center">
-      <div className={`mx-auto grid size-16 place-items-center rounded-full ${cancelled ? "bg-white/10" : "bg-[#f5b83d] text-[#2a1708] shadow-xl shadow-[#f5b83d]/40"}`}>
+      <div className={`mx-auto grid size-16 place-items-center rounded-full ${cancelled ? "bg-gray-400/20" : "bg-[#f5b83d] text-[#2a1708] shadow-xl shadow-[#f5b83d]/40"}`}>
         {cancelled ? <X className="size-8" /> : <Check className="size-8" strokeWidth={3} />}
       </div>
       <h2 className="mt-4 font-serif text-3xl">{cancelled ? "Booking cancelled" : `See you soon, ${done.name.split(" ")[0]}!`}</h2>
-      <p className="mt-1 text-sm text-[#e9dcc5]/70">{cancelled ? "Your table has been released. We hope to see you another time." : "Your table is confirmed and held for you."}</p>
+      <p className={`mt-1 text-sm ${T.muted}`}>{cancelled ? "Your table has been released. We hope to see you another time." : "Your table is confirmed and held for you."}</p>
 
       <div className={`ticket mx-auto mt-6 max-w-sm text-left ${cancelled ? "opacity-50" : ""}`}>
         <div className="flex items-center justify-between border-b border-dashed border-[#2a1708]/30 pb-3">
@@ -203,7 +248,7 @@ function Ticket({ done, cancelled, saving, onCancel, onNew }: { done: Done; canc
       </div>
 
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        {!cancelled && <button onClick={onCancel} disabled={saving} className="rounded-xl border border-red-300/30 px-4 py-2.5 text-sm font-semibold text-red-200 hover:bg-red-500/10 disabled:opacity-50">{saving ? "Cancelling…" : "Cancel booking"}</button>}
+        {!cancelled && <button onClick={onCancel} disabled={saving} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold disabled:opacity-50 ${T.err}`}>{saving ? "Cancelling…" : "Cancel booking"}</button>}
         <button onClick={onNew} className="rounded-xl bg-[#f5b83d] px-4 py-2.5 text-sm font-bold text-[#2a1708] hover:brightness-110">Book another table</button>
       </div>
     </div>
