@@ -295,8 +295,9 @@ function TopBar({ state, onNew, onReset, auto, setAuto, onBrief }: { state: Stat
   return (
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
       <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald">Maison Lumière · Fine Dining · Mumbai</p>
         <h1 className="text-xl font-semibold tracking-tight">Tonight's service</h1>
-        <p className="text-sm text-muted">{new Date(state.now).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
+        <p className="text-sm text-muted">{new Date(state.now).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>
       </div>
       <div className="flex items-center gap-2">
         <span className="flex items-center gap-2 rounded-md border border-line bg-panel px-3 py-1.5 text-sm font-medium">
