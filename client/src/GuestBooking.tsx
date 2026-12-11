@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Check, Clock, Loader2, MapPin, Minus, Phone, Plus, Sparkles, Star, Users, X } from "lucide-react";
+import { CalendarDays, Check, Clock, Loader2, MapPin, Minus, Plus, Star, Users, X } from "lucide-react";
 import { api, ApiError, t12 } from "./api";
 import type { Guest } from "./types";
 
@@ -12,15 +12,6 @@ const isoDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d
 const SLOTS = Array.from({ length: 22 }, (_, i) => { const m = 12 * 60 + i * 30; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; }); // 12:00 … 22:30
 
 type Theme = Record<"accent" | "accentText" | "accentSoft" | "accentBorder" | "accentBorderHover" | "onAccent" | "muted" | "faint" | "card" | "input" | "chipOff" | "disabled" | "err" | "primaryBtn" | "ticketWrap", string>;
-const DARK: Theme = {
-  accent: "text-[#f5b83d]", accentText: "text-[#f8d58a]", accentSoft: "bg-[#f5b83d]/15", accentBorder: "border-[#f5b83d]/30", accentBorderHover: "hover:border-[#f5b83d] hover:bg-[#f5b83d]/10",
-  onAccent: "border-[#f5b83d] bg-[#f5b83d] text-[#2a1708]", muted: "text-[#e9dcc5]/70", faint: "text-[#e9dcc5]/50",
-  card: "rounded-3xl border border-[#f5b83d]/20 bg-[#1f1410]/80 p-5 shadow-2xl shadow-black/40 backdrop-blur sm:p-7",
-  input: "guest-input", chipOff: "border-white/15 text-[#e9dcc5]/70 hover:border-[#f5b83d]/50", disabled: "cursor-not-allowed border-white/5 text-white/25 line-through",
-  err: "border-red-400/30 bg-red-500/10 text-red-200",
-  primaryBtn: "bg-gradient-to-r from-[#f5b83d] to-[#e8892b] text-[#2a1708] shadow-xl shadow-[#e8892b]/25",
-  ticketWrap: "",
-};
 const LIGHT: Theme = {
   accent: "text-emerald", accentText: "text-emerald-2", accentSoft: "bg-emerald/10", accentBorder: "border-line", accentBorderHover: "hover:border-emerald hover:bg-emerald/5",
   onAccent: "border-emerald bg-emerald text-white", muted: "text-muted", faint: "text-muted",
@@ -35,7 +26,7 @@ const LIGHT: Theme = {
 const OCCASIONS = ["Birthday", "Anniversary", "Business", "Date night"];
 
 export default function GuestBooking({ embedded = false, onBooked }: { embedded?: boolean; onBooked?: () => void } = {}) {
-  const T = embedded ? LIGHT : DARK;
+  const T = LIGHT; // one theme everywhere (matches the host dashboard)
   const today = useMemo(() => new Date(), []);
   useEffect(() => { if (!embedded) document.title = "Book a table — Marigold Lounge, Koregaon Park"; }, [embedded]);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() + i); return d; }), [today]);
@@ -101,7 +92,7 @@ export default function GuestBooking({ embedded = false, onBooked }: { embedded?
         <Step T={T} n={1} title="How many guests?" Icon={Users}>
           <div className="flex items-center gap-3">
             <button aria-label="Fewer guests" onClick={() => setParty((p) => Math.max(1, p - 1))} className={`grid size-11 place-items-center rounded-full border ${T.accentBorder} ${T.accentBorderHover}`}><Minus className="size-4" /></button>
-            <span className={`w-16 text-center text-4xl tabular-nums ${embedded ? "font-semibold" : "font-serif"}`} aria-live="polite">{party}</span>
+            <span className={`w-16 text-center text-4xl tabular-nums font-semibold`} aria-live="polite">{party}</span>
             <button aria-label="More guests" onClick={() => setParty((p) => Math.min(8, p + 1))} className={`grid size-11 place-items-center rounded-full border ${T.accentBorder} ${T.accentBorderHover}`}><Plus className="size-4" /></button>
             <span className={`text-sm ${T.muted}`}>{party === 8 ? "For 9+ please call us" : "guests"}</span>
           </div>
@@ -113,7 +104,7 @@ export default function GuestBooking({ embedded = false, onBooked }: { embedded?
               <button key={v} onClick={() => setDate(v)} aria-pressed={on}
                 className={`min-w-[64px] rounded-2xl border px-3 py-2 text-center transition ${on ? T.onAccent : `${T.accentBorder} ${T.accentBorderHover}`}`}>
                 <span className="block text-[11px] font-semibold uppercase tracking-wider opacity-80">{i === 0 ? "Today" : i === 1 ? "Tmrw" : d.toLocaleDateString("en-IN", { weekday: "short" })}</span>
-                <span className={`block text-2xl leading-tight ${embedded ? "font-semibold" : "font-serif"}`}>{d.getDate()}</span>
+                <span className={`block text-2xl leading-tight font-semibold`}>{d.getDate()}</span>
                 <span className="block text-[11px] opacity-70">{d.toLocaleDateString("en-IN", { month: "short" })}</span>
               </button>); })}
           </div>
@@ -160,12 +151,12 @@ export default function GuestBooking({ embedded = false, onBooked }: { embedded?
     )}
   </>);
 
-  if (embedded) return (
+  const inner = (
     <div className="grid gap-4 p-1 xl:grid-cols-[minmax(0,1fr)_280px]">
       <section aria-label="Book a table" className={T.card}>{form}</section>
       <aside className="h-fit space-y-3 rounded-xl border border-line bg-raised/40 p-4 text-sm">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald">Guest booking</p>
-        <p className="text-muted">The same flow guests use online. Bookings land on the floor plan and in Reservations instantly.</p>
+        <p className="text-muted">{embedded ? "The same flow guests use online. Bookings land on the floor plan and in Reservations instantly." : "Pick a time and we will hold the best table for your group. You get a booking ticket you can cancel any time."}</p>
         <ul className="space-y-1.5 text-muted">
           <li className="flex items-center gap-2"><MapPin className="size-4 text-emerald" /> Lane 6, Koregaon Park, Pune</li>
           <li className="flex items-center gap-2"><Clock className="size-4 text-emerald" /> Open daily · 12 PM – 11 PM</li>
@@ -175,38 +166,31 @@ export default function GuestBooking({ embedded = false, onBooked }: { embedded?
             <span key={t} className="flex items-center gap-1 rounded-full bg-emerald/10 px-2 py-0.5 font-medium text-emerald-2"><Check className="size-3" /> {t}</span>
           ))}
         </div>
-        <a href="/book" target="_blank" rel="noreferrer" className="inline-block text-xs font-semibold text-emerald hover:underline">Open the public guest page ↗</a>
+        {embedded && <a href="/book" target="_blank" rel="noreferrer" className="inline-block text-xs font-semibold text-emerald hover:underline">Open the public guest page ↗</a>}
       </aside>
     </div>
   );
 
-  return (
-    <div className="guest-page min-h-screen text-[#fbf3e4]">
-      <div className="mx-auto grid min-h-screen max-w-6xl gap-8 px-5 py-8 lg:grid-cols-[1fr_1.15fr] lg:items-center lg:py-12">
-        {/* ---------- Story side ---------- */}
-        <section className="relative">
-          <div className="marigold-bloom" aria-hidden />
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-[#f5b83d]"><Sparkles className="size-4" /> Reservations</p>
-          <h1 className="mt-3 font-serif text-5xl leading-[1.05] sm:text-6xl">Marigold<br /><span className="italic text-[#f5b83d]">Lounge</span></h1>
-          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[#e9dcc5]/85">
-            Modern Indian plates, slow-cooked curries and saffron cocktails under warm marigold light. Pick a time — we'll hold the right table for you.
-          </p>
-          <ul className="mt-6 space-y-2 text-sm text-[#e9dcc5]/80">
-            <li className="flex items-center gap-2"><MapPin className="size-4 text-[#f5b83d]" /> Lane 6, Koregaon Park, Pune</li>
-            <li className="flex items-center gap-2"><Clock className="size-4 text-[#f5b83d]" /> Open daily · 12 PM – 11 PM</li>
-            <li className="flex items-center gap-2"><Phone className="size-4 text-[#f5b83d]" /> +91 20 0000 0000 (demo)</li>
-          </ul>
-          <div className="mt-6 flex flex-wrap gap-2 text-xs">
-            {["Instant confirmation", "Best table picked for you", "Free cancellation"].map((t) => (
-              <span key={t} className="flex items-center gap-1.5 rounded-full border border-[#f5b83d]/30 bg-[#f5b83d]/10 px-3 py-1 text-[#f8d58a]"><Check className="size-3.5" /> {t}</span>
-            ))}
-          </div>
-          <a href="/" className="mt-8 inline-block text-xs text-[#e9dcc5]/50 underline-offset-4 hover:text-[#f5b83d] hover:underline">Staff? Open the host dashboard →</a>
-        </section>
+  if (embedded) return inner;
 
-        {/* ---------- Booking card ---------- */}
-        <section aria-label="Book a table" className={T.card}>{form}</section>
-      </div>
+  // Public page (/book): same look as the dashboard, with a simple restaurant header
+  return (
+    <div className="min-h-screen bg-ink">
+      <header className="border-b border-line bg-panel">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-5 py-4">
+          <div className="grid size-9 place-items-center rounded-lg bg-emerald text-sm font-bold text-white" aria-hidden>ML</div>
+          <div className="min-w-0">
+            <p className="text-base font-semibold leading-tight">Marigold Lounge</p>
+            <p className="text-xs text-muted">Koregaon Park, Pune · Modern Indian dining</p>
+          </div>
+          <a href="/" className="ml-auto text-xs font-medium text-muted hover:text-emerald">Staff login →</a>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-5 py-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald">Reservations</p>
+        <h1 className="mb-4 text-2xl font-semibold tracking-tight">Book a table</h1>
+        {inner}
+      </main>
     </div>
   );
 }
