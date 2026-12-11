@@ -62,12 +62,12 @@ export default function App() {
     <div className="flex min-h-full">
       <Sidebar view={view} setView={setView} state={state} onReset={reset} />
 
-      <main className="min-w-0 flex-1 space-y-5 p-4 lg:p-7">
+      <main className="min-w-0 flex-1 space-y-5 p-4 lg:p-6">
         <TopBar state={state} onNew={() => setBooking(true)} onReset={reset} />
         {loadError && <p role="alert" className="rounded-xl border border-terracotta/40 bg-terracotta/10 px-4 py-2 text-sm font-semibold text-terracotta">Connection lost — showing the last known floor. {loadError}</p>}
         <Kpis state={state} />
 
-        <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_440px] xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_420px]">
           <div className="space-y-5">
             <section aria-label="Floor plan" className="card rounded-2xl p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -92,7 +92,7 @@ export default function App() {
             <TableDetail table={table} state={state} busy={busy} act={act} />
           </div>
 
-          <aside className="space-y-5">
+          <aside className="grid content-start gap-5 lg:grid-cols-2 2xl:grid-cols-1">
             <NextUp state={state} busy={busy} act={act} onPick={(id) => { setSelected(id); setView("floor"); }} />
             <div className="card overflow-hidden rounded-2xl">
               <div role="tablist" className="flex gap-1 border-b border-line bg-raised/60 p-1.5">
@@ -126,7 +126,7 @@ function Sidebar({ view, setView, state, onReset }: { view: "floor" | "timeline"
     { k: "timeline" as const, label: "Timeline", Icon: CalendarRange, hint: `${state.reservations.length} today` },
   ];
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-emerald p-5 text-white lg:flex">
+    <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col bg-emerald p-5 text-white lg:flex">
       <div className="flex items-center gap-3">
         <div className="grid size-11 place-items-center rounded-xl bg-gradient-to-br from-[#f1cd7a] to-gold font-display text-xl font-bold italic text-emerald shadow-lg" aria-hidden>ML</div>
         <div>
@@ -167,7 +167,7 @@ function TopBar({ state, onNew, onReset }: { state: State; onNew: () => void; on
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="text-sm font-semibold text-muted">{greet} · {new Date(state.now).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
-        <h1 className="font-display text-4xl font-bold tracking-tight">Tonight at <span className="italic text-emerald-2">Maison Lumière</span></h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight 2xl:text-4xl">Tonight at <span className="italic text-emerald-2">Maison Lumière</span></h1>
       </div>
       <div className="flex items-center gap-3">
         <span className="flex items-center gap-2 rounded-full bg-panel px-4 py-2 text-sm font-bold shadow-sm ring-1 ring-line">
