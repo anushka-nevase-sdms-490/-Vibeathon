@@ -1,0 +1,177 @@
+import express, { type NextFunction, type Request, type Response } from "express";
+import cors from "cors";
+import { z } from "zod";
+import { db, type ReservationRow, type TableRow, type WaitRow } from "./db.js";
+import { alternatives, estimateWait, pickTable, suggestions, tableFreeFor, viewStatus } from "./engine.js";
+import { addMin, nowLocal, todayLocal, LAST_SEATING, SERVICE_OPEN, SLOT_MIN } from "./time.js";
+import { seed } from "./seed.js";
+
+if (!(db.prepare("SELECT COUNT(*) c FROM tables").get() as { c: number }).c) seed();
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+class HttpError extends Error {
+  constructor(public status: number, message: string, public extra: object = {}) { super(message); }
+}
+
+const name = z.string().trim().min(2, "Name needs at least 2 letters").max(60, "Name is too long");
+const phone = z.string().trim().regex(/^\+?[0-9 ()-]{7,18}$/, "Enter a valid phone number");
+const party = z.coerce.number().int("Party size must be a whole number").min(1, "At least 1 guest").max(8, "Max 8 guests — call the manager for bigger groups");
+
+const parse = <T>(schema: z.ZodType<T>, data: unknown): T => {
+  const r = schema.safeParse(data);
+  if (!r.success) {
+    const fields: Record<string, string> = {};
+    for (const i of r.error.issues) fields[String(i.path[0] ?? "form")] ??= i.message;
+    throw new HttpError(400, Object.values(fields)[0], { fields });
+  }
+  return r.data;
+};
+
+const getTable = (id: number) => {
+  const t = db.prepare("SELECT * FROM tables WHERE id = ?").get(id) as TableRow | undefined;
+  if (!t) throw new HttpError(404, "Table not found");
+  return t;
+};
+
+// ---- Read: everything the host screen needs in one call ----
+app.get("/api/state", (req, res) => {
+  const date = typeof req.query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date) ? req.query.date : todayLocal();
+  const tables = (db.prepare("SELECT * FROM tables ORDER BY id").all() as TableRow[]).map((t) => {
+    const v = viewStatus(t);
+    return { ...t, view: v.status, nextBooking: v.nextBooking };
+  });
+  const reservations = db.prepare(
+    "SELECT r.*, t.name AS table_name FROM reservations r LEFT JOIN tables t ON t.id = r.table_id WHERE substr(r.start_at,1,10) = ? ORDER BY r.start_at",
+  ).all(date);
+  const waitlist = (db.prepare("SELECT * FROM waitlist WHERE status = 'waiting' ORDER BY added_at").all() as WaitRow[]).map((w) => ({
+    ...w,
+    liveWait: estimateWait(w.party_size, w),
+  }));
+  const all = reservations as ReservationRow[];
+  const done = all.filter((r) => r.status === "seated" || r.status === "completed");
+  const stats = {
+    covers: done.reduce((s, r) => s + r.party_size, 0),
+    upcoming: all.filter((r) => r.status === "booked").length,
+    noShows: all.filter((r) => r.status === "no_show").length,
+    seatedNow: tables.filter((t) => t.status === "seated").length,
+    tables: tables.length,
+  };
+  res.json({ now: nowLocal(), date, tables, reservations, waitlist, suggestions: suggestions(), stats });
+});
+
+// ---- Check a slot before booking (live preview in the form) ----
+app.get("/api/availability", (req, res) => {
+  const q = parse(z.object({ partySize: party, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.string().regex(/^\d{2}:\d{2}$/) }), req.query);
+  const start = `${q.date}T${q.time}`;
+  const pick = pickTable(q.partySize, start);
+  res.json(pick ? { ok: true, table: pick.table.name, reason: pick.reason } : { ok: false, alternatives: alternatives(q.partySize, start) });
+});
+
+// ---- Create a booking: validation + best-fit table, all in one transaction ----
+const bookingSchema = z.object({
+  guestName: name, phone, partySize: party,
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
+  time: z.string().regex(/^\d{2}:\d{2}$/, "Pick a time"),
+  notes: z.string().trim().max(200, "Notes are too long").optional().default(""),
+});
+
+const createBooking = db.transaction((b: z.infer<typeof bookingSchema>) => {
+  const start = `${b.date}T${b.time}`;
+  const pick = pickTable(b.partySize, start);
+  if (!pick) throw new HttpError(409, "No table free for that party at that time.", { alternatives: alternatives(b.partySize, start) });
+  const info = db.prepare(
+    "INSERT INTO reservations (guest_name, phone, party_size, start_at, duration_min, table_id, status, notes, created_at) VALUES (?,?,?,?,?,?,'booked',?,?)",
+  ).run(b.guestName, b.phone, b.partySize, start, SLOT_MIN, pick.table.id, b.notes, nowLocal());
+  return { id: Number(info.lastInsertRowid), table: pick.table.name, reason: pick.reason };
+});
+
+app.post("/api/reservations", (req, res) => {
+  const b = parse(bookingSchema, req.body);
+  if (b.time < SERVICE_OPEN || b.time > LAST_SEATING) throw new HttpError(400, `We seat between ${SERVICE_OPEN} and ${LAST_SEATING}`, { fields: { time: `Between ${SERVICE_OPEN} and ${LAST_SEATING}` } });
+  if (`${b.date}T${b.time}` < addMin(nowLocal(), -5)) throw new HttpError(400, "That time has already passed", { fields: { time: "That time has already passed" } });
+  res.status(201).json(createBooking(b));
+});
+
+// ---- Booking status: seat / no-show / cancel / complete ----
+app.patch("/api/reservations/:id", (req, res) => {
+  const { status } = parse(z.object({ status: z.enum(["seated", "no_show", "cancelled", "completed"]) }), req.body);
+  const r = db.prepare("SELECT * FROM reservations WHERE id = ?").get(Number(req.params.id)) as ReservationRow | undefined;
+  if (!r) throw new HttpError(404, "Booking not found");
+  db.transaction(() => {
+    if (status === "seated") {
+      if (r.status !== "booked") throw new HttpError(409, "Only upcoming bookings can be seated");
+      const t = getTable(r.table_id!);
+      if (t.status === "seated") throw new HttpError(409, `${t.name} still has guests. Clear it first.`);
+      const now = nowLocal();
+      db.prepare("UPDATE tables SET status='seated', seated_name=?, seated_size=?, seated_until=? WHERE id=?")
+        .run(r.guest_name, r.party_size, addMin(now > r.start_at ? now : r.start_at, r.duration_min), t.id);
+    }
+    if (status === "completed" && r.status === "seated") {
+      db.prepare("UPDATE tables SET status='cleaning', seated_name=NULL, seated_size=NULL, seated_until=NULL WHERE id=?").run(r.table_id);
+    }
+    db.prepare("UPDATE reservations SET status = ? WHERE id = ?").run(status, r.id);
+  })();
+  res.json({ ok: true });
+});
+
+// ---- Table status from the floor plan ----
+app.patch("/api/tables/:id", (req, res) => {
+  const { status } = parse(z.object({ status: z.enum(["free", "cleaning"]) }), req.body);
+  const t = getTable(Number(req.params.id));
+  db.transaction(() => {
+    if (t.status === "seated") {
+      // Party has left: close their booking if they had one.
+      db.prepare("UPDATE reservations SET status='completed' WHERE table_id=? AND status='seated'").run(t.id);
+    }
+    db.prepare("UPDATE tables SET status=?, seated_name=NULL, seated_size=NULL, seated_until=NULL WHERE id=?").run(status, t.id);
+  })();
+  res.json({ ok: true });
+});
+
+// ---- Walk-in waitlist ----
+app.post("/api/waitlist", (req, res) => {
+  const w = parse(z.object({ guestName: name, phone, partySize: party }), req.body);
+  const quoted = estimateWait(w.partySize);
+  const info = db.prepare("INSERT INTO waitlist (guest_name, phone, party_size, added_at, quoted_min) VALUES (?,?,?,?,?)")
+    .run(w.guestName, w.phone, w.partySize, nowLocal(), quoted);
+  res.status(201).json({ id: Number(info.lastInsertRowid), quotedMin: quoted });
+});
+
+app.post("/api/waitlist/:id/seat", (req, res) => {
+  const { tableId } = parse(z.object({ tableId: z.coerce.number().int() }), req.body);
+  const w = db.prepare("SELECT * FROM waitlist WHERE id = ?").get(Number(req.params.id)) as WaitRow | undefined;
+  if (!w || w.status !== "waiting") throw new HttpError(404, "That party is no longer waiting");
+  const t = getTable(tableId);
+  if (t.capacity < w.party_size) throw new HttpError(409, `${t.name} only seats ${t.capacity}`);
+  const now = nowLocal();
+  if (t.status !== "free" || !tableFreeFor(t, now, addMin(now, SLOT_MIN)))
+    throw new HttpError(409, `${t.name} is not free for the next ${SLOT_MIN} min`);
+  db.transaction(() => {
+    db.prepare("UPDATE tables SET status='seated', seated_name=?, seated_size=?, seated_until=? WHERE id=?")
+      .run(w.guest_name, w.party_size, addMin(now, SLOT_MIN), t.id);
+    db.prepare("UPDATE waitlist SET status='seated' WHERE id=?").run(w.id);
+  })();
+  res.json({ ok: true });
+});
+
+app.patch("/api/waitlist/:id", (req, res) => {
+  parse(z.object({ status: z.literal("left") }), req.body);
+  const info = db.prepare("UPDATE waitlist SET status='left' WHERE id=? AND status='waiting'").run(Number(req.params.id));
+  if (!info.changes) throw new HttpError(404, "That party is no longer waiting");
+  res.json({ ok: true });
+});
+
+app.post("/api/reset", (_req, res) => { seed(); res.json({ ok: true }); });
+
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof HttpError) return res.status(err.status).json({ error: err.message, ...err.extra });
+  if (err instanceof SyntaxError) return res.status(400).json({ error: "Bad JSON" });
+  console.error(err);
+  res.status(500).json({ error: "Something went wrong. Please try again." });
+});
+
+const port = Number(process.env.PORT ?? 4000);
+app.listen(port, () => console.log(`TableFlow API on http://localhost:${port}`));
