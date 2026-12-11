@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  Bot, CalendarPlus, Loader2, Maximize2, Minimize2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox, LayoutGrid, CalendarRange,
+  Bot, CalendarPlus, Sparkles, Loader2, Maximize2, Minimize2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox, LayoutGrid, CalendarRange,
   Heart, Cake, Baby, Star, X,
 } from "lucide-react";
 import { api, ApiError, hhmm, minsBetween } from "./api";
@@ -21,6 +21,7 @@ export default function App() {
   const [tab, setTab] = useState<"next" | "bookings" | "walkins" | "auto">("next");
   const [auto, setAuto] = useState(false); // Autopilot: the system seats, holds and releases tables by itself
   const [log, setLog] = useState<AutoEntry[]>([]);
+  const [brief, setBrief] = useState<Brief | "loading" | null>(null);
   const [view, setView] = useState<"floor" | "timeline">("floor");
   const [at, setAt] = useState<string | null>(null); // forecast time; null = live
   const [mode, setMode] = useState<"2d" | "3d">("3d"); // floor camera
@@ -37,6 +38,11 @@ export default function App() {
 
   const toast = useCallback((kind: ToastMsg["kind"], text: string) => setToasts((t) => [...t, { id: ++toastId.current, kind, text }]), []);
   const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+  const getBrief = useCallback(async () => {
+    setBrief("loading");
+    try { setBrief(await api<Brief>("/ai/briefing")); }
+    catch { setBrief(null); toast("err", "Could not build the briefing"); }
+  }, [toast]);
 
   const load = useCallback(async () => {
     try { setState(await api<State>("/state")); setLoadError(""); }
@@ -94,9 +100,10 @@ export default function App() {
       <Sidebar view={view} setView={setView} state={state} onReset={reset} />
 
       <main className="flex min-w-0 flex-1 flex-col gap-4 p-4 lg:min-h-0 lg:p-5">
-        <TopBar state={state} onNew={() => setBooking(true)} onReset={reset} auto={auto} setAuto={(v) => { setAuto(v); if (v) setTab("auto"); }} />
+        <TopBar state={state} onNew={() => setBooking(true)} onReset={reset} auto={auto} setAuto={(v) => { setAuto(v); if (v) setTab("auto"); }} onBrief={getBrief} />
         {loadError && <p role="alert" className="rounded-xl border border-terracotta/40 bg-terracotta/10 px-4 py-2 text-sm font-semibold text-terracotta">Connection lost — showing the last known floor. {loadError}</p>}
         <Kpis state={state} />
+        {brief && <BriefCard brief={brief} onClose={() => setBrief(null)} onRefresh={getBrief} />}
 
         <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
           {/* Floor / timeline */}
@@ -184,6 +191,28 @@ export default function App() {
   );
 }
 
+/* ------------------------------ AI briefing ------------------------------ */
+
+type Brief = { source: "ai" | "fallback"; model: string; points: string[] };
+function BriefCard({ brief, onClose, onRefresh }: { brief: Brief | "loading"; onClose: () => void; onRefresh: () => void }) {
+  return (
+    <section aria-label="AI shift briefing" className="rise shrink-0 rounded-xl border border-violet-200 bg-gradient-to-r from-violet-50 to-white p-4 shadow-sm">
+      <div className="flex items-center gap-2">
+        <Sparkles className="size-4 text-violet-600" />
+        <h2 className="text-sm font-semibold text-violet-900">AI shift briefing</h2>
+        {brief !== "loading" && <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-medium text-violet-700">{brief.source === "ai" ? `Written by AI · ${brief.model}` : "Offline · built-in rules"}</span>}
+        <div className="ml-auto flex gap-1">
+          <button onClick={onRefresh} className="rounded-md px-2 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-100">Refresh</button>
+          <button onClick={onClose} aria-label="Close briefing" className="rounded-md p-1 text-muted hover:bg-violet-100"><X className="size-4" /></button>
+        </div>
+      </div>
+      {brief === "loading"
+        ? <p className="mt-2 flex items-center gap-2 text-sm text-violet-800"><Loader2 className="size-4 animate-spin" /> AI is reading tonight's bookings, guests and floor…</p>
+        : <ul className="mt-2 grid gap-x-6 gap-y-1 text-sm text-gray-800 md:grid-cols-2">{brief.points.map((p, i) => <li key={i} className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-violet-500" />{p}</li>)}</ul>}
+    </section>
+  );
+}
+
 /* ------------------------------ Autopilot ------------------------------ */
 
 type AutoEntry = { id: number; at: string; kind: "seat" | "noshow" | "ready" | "hold"; text: string; why: string };
@@ -256,7 +285,7 @@ function Sidebar({ view, setView, state, onReset }: { view: "floor" | "timeline"
   );
 }
 
-function TopBar({ state, onNew, onReset, auto, setAuto }: { state: State; onNew: () => void; onReset: () => void; auto: boolean; setAuto: (v: boolean) => void }) {
+function TopBar({ state, onNew, onReset, auto, setAuto, onBrief }: { state: State; onNew: () => void; onReset: () => void; auto: boolean; setAuto: (v: boolean) => void; onBrief: () => void }) {
   return (
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
       <div>
@@ -268,6 +297,9 @@ function TopBar({ state, onNew, onReset, auto, setAuto }: { state: State; onNew:
           <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-sage opacity-60" /><span className="relative inline-flex size-2 rounded-full bg-sage" /></span>
           Live · {hhmm(state.now)}
         </span>
+        <button onClick={onBrief} className="flex items-center gap-2 rounded-md border border-violet-200 bg-white px-3 py-1.5 text-sm font-semibold text-violet-700 shadow-sm hover:bg-violet-50">
+          <Sparkles className="size-4" /> AI briefing
+        </button>
         <button role="switch" aria-checked={auto} onClick={() => setAuto(!auto)}
           className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-semibold transition ${auto ? "border-violet-300 bg-violet-600 text-white shadow-md shadow-violet-600/30" : "border-line bg-panel text-cream hover:bg-raised"}`}>
           <Bot className={`size-4 ${auto ? "animate-pulse" : "text-violet-600"}`} /> Autopilot {auto ? "ON" : "OFF"}

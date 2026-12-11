@@ -6,6 +6,9 @@ import { allTables, alternatives, estimateWait, guestProfile, pickTable, suggest
 import { addMin, diffMin, nowLocal, todayLocal, LAST_SEATING, SERVICE_OPEN, SLOT_MIN } from "./time.js";
 import { seed } from "./seed.js";
 
+// API keys live only in the root .env (git-ignored). Missing file = AI falls back to built-in text.
+try { process.loadEnvFile(new URL("../../.env", import.meta.url)); } catch { /* no .env */ }
+
 if (!(db.prepare("SELECT COUNT(*) c FROM tables").get() as { c: number }).c) seed();
 
 const app = express();
@@ -239,6 +242,61 @@ app.post("/api/autopilot/tick", (_req, res) => {
     }
   }
   res.json({ at: now, actions: acts });
+});
+
+// ---- AI shift briefing (Groq LLM: openai/gpt-oss-120b), with a built-in fallback so the demo never breaks ----
+function briefingFacts() {
+  const now = nowLocal(), today = now.slice(0, 10);
+  const tables = allTables();
+  const res = (db.prepare("SELECT r.*, t.name table_name FROM reservations r LEFT JOIN tables t ON t.id=r.table_id WHERE r.status='booked' AND substr(r.start_at,1,10)=? ORDER BY r.start_at").all(today) as (ReservationRow & { table_name: string })[])
+    .filter((r) => r.start_at >= addMin(now, -20));
+  const waiting = db.prepare("SELECT * FROM waitlist WHERE status='waiting'").all() as WaitRow[];
+  // busiest half hour by bookings starting
+  const byHalf = new Map<string, number>();
+  for (const r of res) { const k = `${r.start_at.slice(11, 13)}:${Number(r.start_at.slice(14, 16)) < 30 ? "00" : "30"}`; byHalf.set(k, (byHalf.get(k) ?? 0) + r.party_size); }
+  const peak = [...byHalf.entries()].sort((a, b) => b[1] - a[1])[0];
+  return {
+    time: now.slice(11), seated: tables.filter((t) => t.status === "seated").length, totalTables: tables.length,
+    peak: peak ? { at: peak[0], guests: peak[1] } : null,
+    upcoming: res.slice(0, 14).map((r) => { const g = guestProfile(r.phone); return { name: r.guest_name, at: r.start_at.slice(11), party: r.party_size, table: r.table_name, notes: r.notes || undefined, visits: g.visits, noShows: g.noShows, vip: g.vip, risk: g.risk }; }),
+    walkins: waiting.map((w) => ({ name: w.guest_name, party: w.party_size, waitingMin: Math.max(0, diffMin(now, w.added_at)), ...(() => { const g = guestProfile(w.phone); return { vip: g.vip, risk: g.risk }; })() })),
+  };
+}
+
+function fallbackBriefing(f: ReturnType<typeof briefingFacts>): string[] {
+  const out: string[] = [];
+  out.push(`${f.seated} of ${f.totalTables} tables seated at ${f.time}.${f.peak ? ` Busiest arrival wave around ${f.peak.at} (${f.peak.guests} guests) — have tables reset before then.` : ""}`);
+  for (const r of f.upcoming.filter((u) => u.risk)) out.push(`Call ${r.name} (${r.at}, ${r.party}p) to confirm — ${r.noShows} past no-shows.`);
+  for (const r of f.upcoming.filter((u) => u.vip)) out.push(`VIP ${r.name} at ${r.at} (${r.visits} visits) — greet by name, table ${r.table}.`);
+  for (const r of f.upcoming.filter((u) => u.notes)) out.push(`${r.name} ${r.at}: ${r.notes}.`);
+  if (f.walkins.length) out.push(`${f.walkins.length} walk-in${f.walkins.length > 1 ? "s" : ""} waiting, longest ${Math.max(...f.walkins.map((w) => w.waitingMin))} min.`);
+  return out.slice(0, 6);
+}
+
+app.get("/api/ai/briefing", async (_req, res) => {
+  const facts = briefingFacts();
+  const key = process.env.GROQ_API_KEY;
+  if (key) {
+    try {
+      const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST", signal: AbortSignal.timeout(12000),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({
+          model: "openai/gpt-oss-120b", temperature: 0.3, max_tokens: 1200,
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: "You are the floor manager AI of a fine-dining restaurant. From the JSON facts, write a pre-shift briefing for the host team. Return JSON {\"points\": string[]} with 4-6 short, specific, actionable points (max 22 words each). Mention names, times and tables. Prioritise: the rush peak, guests with past no-shows (call to confirm), VIPs (greet by name), special notes (allergies, birthdays), long-waiting walk-ins. Only use facts given; never invent." },
+            { role: "user", content: JSON.stringify(facts) },
+          ],
+        }),
+      });
+      if (!r.ok) throw new Error(`Groq ${r.status}`);
+      const data = (await r.json()) as { choices: { message: { content: string } }[] };
+      const points = (JSON.parse(data.choices[0].message.content) as { points?: unknown }).points;
+      if (Array.isArray(points) && points.length) return res.json({ source: "ai", model: "GPT-OSS 120B on Groq", points: points.map(String).slice(0, 6) });
+    } catch (e) { console.warn("AI briefing fell back:", (e as Error).message); }
+  }
+  res.json({ source: "fallback", model: "Built-in rules", points: fallbackBriefing(facts) });
 });
 
 app.post("/api/reset", (_req, res) => { seed(); res.json({ ok: true }); });
