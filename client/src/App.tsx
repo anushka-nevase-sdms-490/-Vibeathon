@@ -97,7 +97,8 @@ export default function App() {
 
   return (
     <div className="flex min-h-full lg:h-screen lg:overflow-hidden">
-      <Sidebar view={view} setView={setView} state={state} onReset={reset} />
+      <Sidebar view={view} setView={setView} state={state} onReset={reset}
+        forecast={<Forecast compact tables={state.tables} reservations={state.reservations} now={state.now} at={at} setAt={(v) => { setAt(v); setSelected(null); if (v) setView("floor"); }} />} />
 
       <main className="flex min-w-0 flex-1 flex-col gap-4 p-4 lg:min-h-0 lg:p-5">
         <TopBar state={state} onNew={() => setBooking(true)} onReset={reset} auto={auto} setAuto={(v) => { setAuto(v); if (v) setTab("auto"); }} onBrief={getBrief} />
@@ -139,7 +140,7 @@ export default function App() {
             <div className="min-h-0 flex-1">
               {view === "floor"
                 ? <div className="flex h-full flex-col">
-                    <Forecast tables={state.tables} reservations={state.reservations} now={state.now} at={at} setAt={(v) => { setAt(v); setSelected(null); }} />
+                    <div className="lg:hidden"><Forecast tables={state.tables} reservations={state.reservations} now={state.now} at={at} setAt={(v) => { setAt(v); setSelected(null); }} /></div>
                     <div className="relative min-h-0 flex-1">
                       {mode === "3d" ? (
                         <Suspense fallback={<div className="grid h-full place-items-center text-sm text-muted"><Loader2 className="size-5 animate-spin" /> Building 3D room…</div>}>
@@ -251,13 +252,13 @@ function AutoFeed({ log, auto, setAuto }: { log: AutoEntry[]; auto: boolean; set
 
 /* ------------------------------ Layout ------------------------------ */
 
-function Sidebar({ view, setView, state, onReset }: { view: "floor" | "timeline"; setView: (v: "floor" | "timeline") => void; state: State; onReset: () => void }) {
+function Sidebar({ view, setView, state, onReset, forecast }: { view: "floor" | "timeline"; setView: (v: "floor" | "timeline") => void; state: State; onReset: () => void; forecast: React.ReactNode }) {
   const nav = [
     { k: "floor" as const, label: "Floor plan", Icon: LayoutGrid, hint: state.tables.filter((t) => t.view === "free").length },
     { k: "timeline" as const, label: "Timeline", Icon: CalendarRange, hint: state.reservations.length },
   ];
   return (
-    <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col overflow-y-auto border-r border-line bg-panel p-4 lg:flex">
+    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-panel p-4 lg:flex">
       <div className="flex items-center gap-2.5 px-1">
         <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald text-sm font-bold text-white" aria-hidden>TF</div>
         <div className="min-w-0">
@@ -275,6 +276,7 @@ function Sidebar({ view, setView, state, onReset }: { view: "floor" | "timeline"
           </button>
         ))}
       </nav>
+      <div className="mt-6">{forecast}</div>
       <div className="mt-auto space-y-2 pt-4">
         <p className="px-2 text-xs text-muted">Service 12:00–23:00 · 90-min seatings</p>
         <button onClick={onReset} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted hover:bg-raised hover:text-cream">

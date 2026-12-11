@@ -36,8 +36,8 @@ function useSlots(tables: Table[], reservations: Reservation[], now: string) {
   }, [tables, reservations, now]);
 }
 
-export const Forecast = memo(function Forecast({ tables, reservations, now, at, setAt }: {
-  tables: Table[]; reservations: Reservation[]; now: string; at: string | null; setAt: (v: string | null) => void;
+export const Forecast = memo(function Forecast({ tables, reservations, now, at, setAt, compact = false }: {
+  tables: Table[]; reservations: Reservation[]; now: string; at: string | null; setAt: (v: string | null) => void; compact?: boolean;
 }) {
   const slots = useSlots(tables, reservations, now);
   if (slots.length === 0) return null;
@@ -47,8 +47,8 @@ export const Forecast = memo(function Forecast({ tables, reservations, now, at, 
   const total = tables.length;
 
   return (
-    <div className="mb-2 shrink-0 rounded-xl border border-line bg-raised/50 px-3 py-1.5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div className={compact ? "rounded-lg border border-line bg-raised/50 p-2.5" : "mb-2 shrink-0 rounded-xl border border-line bg-raised/50 px-3 py-1.5"}>
+      <div className={compact ? "flex flex-col items-start gap-1" : "flex flex-wrap items-center gap-x-3 gap-y-1"}>
         <span className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-2">
           <TrendingUp className="size-4" aria-hidden /> Service forecast
         </span>
@@ -58,13 +58,13 @@ export const Forecast = memo(function Forecast({ tables, reservations, now, at, 
             : <>Drag or tap a bar to see the floor later tonight · peak <b className="text-cream">{hhmm(peak.at)}</b> ({peak.used}/{total} tables)</>}
         </span>
         {at && (
-          <button onClick={() => setAt(null)} className="ml-auto flex items-center gap-1 rounded-full bg-emerald px-3 py-1 text-xs font-bold text-white hover:bg-emerald-2">
+          <button onClick={() => setAt(null)} className={`${compact ? "" : "ml-auto"} flex items-center gap-1 rounded-full bg-emerald px-3 py-1 text-xs font-bold text-white hover:bg-emerald-2`}>
             <History className="size-3.5" aria-hidden /> Back to live
           </button>
         )}
       </div>
       {/* Occupancy bars = a mini heat-map of the evening; tap to jump there */}
-      <div className="mt-1.5 flex h-7 items-end gap-[2px]" role="group" aria-label="Tables in use through the evening">
+      <div className={`mt-1.5 flex items-end gap-px ${compact ? "h-16" : "h-7"}`} role="group" aria-label="Tables in use through the evening">
         {slots.map((s, i) => {
           const p = s.used / Math.max(1, total);
           const color = p >= 0.75 ? "bg-terracotta" : p >= 0.5 ? "bg-amber" : "bg-sage";
@@ -84,7 +84,7 @@ export const Forecast = memo(function Forecast({ tables, reservations, now, at, 
       </div>
       <div className="flex justify-between text-[10px] font-semibold text-muted">
         <span>Now</span>
-        {slots.filter((_, i) => i % 8 === 0 && i > 0).map((s) => <span key={s.at}>{hhmm(s.at)}</span>)}
+        {slots.filter((_, i) => i % (compact ? 12 : 8) === 0 && i > 0).map((s) => <span key={s.at}>{hhmm(s.at)}</span>)}
         <span>{hhmm(slots[slots.length - 1].at)}</span>
       </div>
     </div>
