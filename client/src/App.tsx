@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   CalendarPlus, Loader2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox, LayoutGrid, CalendarRange,
   Heart, Cake, Baby, Star, X,
@@ -6,6 +6,7 @@ import {
 import { api, ApiError, hhmm, minsBetween } from "./api";
 import type { Reservation, State, Suggestion, Table } from "./types";
 import { FloorPlan } from "./FloorPlan";
+const FloorPlan3D = lazy(() => import("./FloorPlan3D")); // Three.js loads only when 3D is shown
 import { Timeline } from "./Timeline";
 import { Forecast, forecastTables } from "./Forecast";
 import { BookingDialog } from "./BookingDialog";
@@ -100,9 +101,17 @@ export default function App() {
                 ? <div className="flex h-full flex-col">
                     <Forecast tables={state.tables} reservations={state.reservations} now={state.now} at={at} setAt={(v) => { setAt(v); setSelected(null); }} />
                     <div className="relative min-h-0 flex-1">
-                      <FloorPlan tables={at ? forecastTables(state.tables, state.reservations, at) : state.tables}
-                        suggestions={at ? [] : state.suggestions} selected={at ? null : selected}
-                        onSelect={at ? () => {} : setSelected} now={at ?? state.now} mode={mode} />
+                      {mode === "3d" ? (
+                        <Suspense fallback={<div className="grid h-full place-items-center text-sm text-muted"><Loader2 className="size-5 animate-spin" /> Building 3D room…</div>}>
+                          <FloorPlan3D tables={at ? forecastTables(state.tables, state.reservations, at) : state.tables}
+                            suggestions={at ? [] : state.suggestions} selected={at ? null : selected}
+                            onSelect={at ? () => {} : setSelected} now={at ?? state.now} />
+                        </Suspense>
+                      ) : (
+                        <FloorPlan tables={at ? forecastTables(state.tables, state.reservations, at) : state.tables}
+                          suggestions={at ? [] : state.suggestions} selected={at ? null : selected}
+                          onSelect={at ? () => {} : setSelected} now={at ?? state.now} mode="2d" />
+                      )}
                       {at && (
                         <div className="pointer-events-none absolute left-1/2 top-[6%] -translate-x-1/2 rounded-md bg-cream/90 px-3 py-1 text-xs font-semibold text-white shadow">
                           Forecast · {hhmm(at)}
