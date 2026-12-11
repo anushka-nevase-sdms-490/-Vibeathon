@@ -14,7 +14,7 @@ Restaurants still juggle a paper book, the phone and the host's memory. The resu
 |---|---|---|
 | 1 | **Smart booking** | Form checks every input. The server picks the **smallest free table that fits** for the whole 90-minute slot and says why. |
 | 3D | **Live 3D restaurant (unique)** | A real 3D model of the dining room (Three.js): tables, chairs, walls, windows, bar, plants. Seated guests appear in their chairs, lit candles on busy tables, colour glow = table status, pulsing ring = "Who's next". Drag to rotate, scroll to zoom, click a table for details. Works with the Service Forecast slider too. 2D plan is one click away. |
-| ★ | **Guest booking page** (`/book`) | A customer-facing page in a warm gold-and-brown marigold style (also inside the dashboard as **Guest booking**, same style): pick guests, day and a live time slot (full times are crossed out), enter phone (regulars are welcomed back by guest memory), add an occasion, and get a booking ticket with a code. Guests can cancel from the ticket. Bookings appear live on the host screen. |
+| ★ | **Guest booking page** (home page `/`) | The front page guests see, in a warm gold-and-brown marigold style, with a **Staff login** button (demo login `host` / `marigold`) that opens the host dashboard at `/staff`: pick guests, day and a live time slot (full times are crossed out), enter phone (regulars are welcomed back by guest memory), add an occasion, and get a booking ticket with a code. Guests can cancel from the ticket. Bookings appear live on the host screen. |
 | 1c | **Booking replay + cancel** | After every booking, a short animated replay plays: the table is held, the guest walks from the entrance to their table, and the steps tick off (confirmed → held → arrives → walks → seated). One click cancels the booking and frees the table. |
 | 1b | **Pick a table on the floor plan** | The New reservation form shows a mini floor plan for the chosen time: ★ Best table, green = free, grey = taken or too small (hover says why). Click to choose; the server re-checks the choice. |
 | 2 | **No double-booking** | The overlap check and the insert run in one database transaction. If the slot is full, the host gets the 3 nearest free times as one-click chips. |
@@ -39,7 +39,7 @@ Restaurants still juggle a paper book, the phone and the host's memory. The resu
 Needs Node 20+.
 ```bash
 npm install      # installs root, server and client
-npm run dev      # API on :4000, app on http://localhost:5173
+npm run dev      # API on :4000, guest page on http://localhost:5173, staff at /staff (host / marigold)
 ```
 The database (SQLite) is created and filled with **made-up** demo data on first start. The **Reset demo** button reloads a fresh evening, with times relative to now so the floor always looks live.
 

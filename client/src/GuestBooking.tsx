@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Check, Clock, Loader2, MapPin, Minus, Phone, Plus, Sparkles, Star, Users, X } from "lucide-react";
+import { LogIn, CalendarDays, Check, Clock, Loader2, MapPin, Minus, Phone, Plus, Sparkles, Star, Users, X } from "lucide-react";
 import { api, ApiError, t12 } from "./api";
 import type { Guest } from "./types";
 
@@ -172,7 +172,10 @@ export default function GuestBooking({ embedded = false, onBooked }: { embedded?
   );
 
   return (
-    <div className="guest-page min-h-screen text-[#fbf3e4]">
+    <div className="guest-page relative min-h-screen text-[#fbf3e4]">
+      <a href="/staff" className="absolute right-5 top-5 z-10 flex items-center gap-2 rounded-full border border-[#f5b83d]/40 bg-[#1f1410]/70 px-4 py-2 text-sm font-semibold text-[#f8d58a] backdrop-blur hover:border-[#f5b83d] hover:bg-[#f5b83d]/15">
+        <LogIn className="size-4" /> Staff login
+      </a>
       <div className="mx-auto grid min-h-screen max-w-6xl gap-8 px-5 py-8 lg:grid-cols-[1fr_1.15fr] lg:items-center lg:py-12">
         {/* ---------- Story side ---------- */}
         <section className="relative">
@@ -192,7 +195,7 @@ export default function GuestBooking({ embedded = false, onBooked }: { embedded?
               <span key={t} className="flex items-center gap-1.5 rounded-full border border-[#f5b83d]/30 bg-[#f5b83d]/10 px-3 py-1 text-[#f8d58a]"><Check className="size-3.5" /> {t}</span>
             ))}
           </div>
-          <a href="/" className="mt-8 inline-block text-xs text-[#e9dcc5]/50 underline-offset-4 hover:text-[#f5b83d] hover:underline">Staff? Open the host dashboard →</a>
+          
         </section>
 
         {/* ---------- Booking card ---------- */}

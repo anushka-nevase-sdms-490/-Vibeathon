@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  CalendarPlus, Receipt, Sparkles, Loader2, Maximize2, Minimize2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox, LayoutGrid, CalendarRange,
+  CalendarPlus, Receipt, Sparkles, LogOut, Loader2, Maximize2, Minimize2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox, LayoutGrid, CalendarRange,
   Heart, Cake, Baby, Star, X,
 } from "lucide-react";
 import { api, ApiError, hhmm, minsBetween } from "./api";
@@ -10,6 +10,7 @@ const FloorPlan3D = lazy(() => import("./FloorPlan3D"));
 const GuestBooking = lazy(() => import("./GuestBooking")); // Three.js loads only when 3D is shown
 import { Timeline } from "./Timeline";
 import { Bills } from "./Bills";
+import { logout } from "./StaffLogin";
 import { Forecast, forecastTables } from "./Forecast";
 import { BookingDialog, type Booked } from "./BookingDialog";
 import { BookingReplay } from "./BookingReplay";
@@ -207,7 +208,6 @@ function Sidebar({ view, setView, state, onReset, forecast }: { view: "floor" | 
     { k: "floor" as const, label: "Floor plan", Icon: LayoutGrid, hint: state.tables.filter((t) => t.view === "free").length },
     { k: "timeline" as const, label: "Timeline", Icon: CalendarRange, hint: state.reservations.length },
     { k: "bills" as const, label: "Bills", Icon: Receipt, hint: state.tables.filter((t) => t.view === "seated").length },
-    { k: "book" as const, label: "Guest booking", Icon: Sparkles, hint: "" },
   ];
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-panel p-4 lg:flex">
@@ -233,6 +233,12 @@ function Sidebar({ view, setView, state, onReset, forecast }: { view: "floor" | 
         <p className="px-2 text-xs text-muted">Service 12 PM – 11 PM · 90-min seatings</p>
         <button onClick={onReset} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted hover:bg-raised hover:text-cream">
           <RotateCcw className="size-4" /> Reset demo evening
+        </button>
+        <a href="/" target="_blank" rel="noreferrer" className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted hover:bg-raised hover:text-cream">
+          <Sparkles className="size-4" /> Guest booking page ↗
+        </a>
+        <button onClick={logout} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted hover:bg-raised hover:text-terracotta">
+          <LogOut className="size-4" /> Log out
         </button>
       </div>
     </aside>

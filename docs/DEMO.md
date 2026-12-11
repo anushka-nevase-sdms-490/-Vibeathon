@@ -3,7 +3,7 @@
 > **One-line pitch:** *TableFlow turns a busy host stand into one calm screen. It never double-books, and it tells the host who to seat next.*
 
 ## Before you start (30 seconds of setup)
-1. `npm run dev` → open **http://localhost:5173** in a full-screen browser (Chrome, F11).
+1. `npm run dev` → open **http://localhost:5173** in a full-screen browser (Chrome, F11). This is the guest booking page. Click **Staff login** (top right), sign in with `host` / `marigold` to reach the host dashboard.
 2. Click **Reset demo evening** (bottom of the green sidebar). The floor now shows a live, made-up evening.
 3. Close other tabs and turn on Do Not Disturb.
 
