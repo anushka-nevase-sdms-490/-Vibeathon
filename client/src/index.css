@@ -121,3 +121,4 @@ body {
   -webkit-mask-composite: source-in; mask-composite: intersect;
 }
 @media (prefers-reduced-motion: reduce) { .marigold-bloom { animation: none; } }
+.guest-page .overflow-x-auto { scrollbar-width: thin; scrollbar-color: rgb(245 184 61 / .35) transparent; }
