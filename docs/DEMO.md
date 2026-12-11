@@ -48,6 +48,10 @@
 **Do:** In the **Service forecast** strip above the room, tap the tallest **red bar** (the peak, e.g. 19:45), or drag the slider.
 > "This is our floor at 7:45 tonight: 11 of 12 tables taken, and here's exactly who sits where. The host sees the rush coming, so they know a walk-in can take M6 now but not the window tables." → click **Back to live**.
 
+### 5a. Unique feature: Guest memory (included in the 2:15 – 2:35 slot if quick, otherwise swap it in for 5b)
+**Do:** **New reservation** → type phone **+91 98200 88888**.
+> "TableFlow remembers guests. The name fills itself in, and it warns me that Rohan has **2 past no-shows**, so I'll call to confirm. Regulars get a gold **VIP** badge, like Priya with 6 visits, so we greet them by name."
+
 ### 5b. Honest walk-in quotes (optional, if time allows)
 **Do:** **Walk-ins** tab → click **Add to waitlist** with empty fields (errors appear under each field) → fill *Kiran*, phone, **6** guests → **Add**.
 > "Inputs are checked in the browser and on the server. And the quote is **real**: it's worked out from when a fitting table actually frees up and who is ahead in the queue."
@@ -56,7 +60,7 @@
 **Do:** Sidebar → **Timeline**.
 > "For the manager: every table across the whole day, with a live *now* line. Gaps and pressure points are visible at a glance."
 
-> "**TableFlow:** no double bookings, the right table every time, a forecast of the rush before it happens, and one screen for the whole room. Built solo in 90 minutes with Claude Code: planned, built, browser-tested and documented. Thank you."
+> "**TableFlow:** no double bookings, the right table every time, a forecast of the rush before it happens, guest memory for VIPs and no-shows, and one screen for the whole room. Built solo in 90 minutes with Claude Code: planned, built, browser-tested and documented. Thank you."
 
 ---
 
@@ -68,6 +72,7 @@
 | *How does "Who's next?" decide?* | Bookings due within 15 minutes get their own table first. For walk-ins, it scores every free-table/party pair (longer wait = higher, empty seats = lower) and assigns the best pairs first, so a party of 2 gets the 2-top. |
 | *Why no AI model in the app?* | The core is a rules problem that needs exact, explainable answers. AI was used to **build** it (see `docs/AI-USAGE.md`). No API key means the demo can't fail. |
 | *What's next?* | Guest self-booking with SMS confirmation, joining tables for big groups, no-show history by phone number, deposits for peak slots. |
+| *How does guest memory work?* | Past reservations are matched by the last 10 digits of the phone number. 5+ visits and no no-shows = VIP. 2+ no-shows = risk. It's all computed on the server from the reservation history. |
 | *Real data?* | No. All names and numbers are made up, per the rules. |
 
 ## Backup plan
