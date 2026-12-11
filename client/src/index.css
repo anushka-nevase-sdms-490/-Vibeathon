@@ -122,3 +122,50 @@ body {
 }
 @media (prefers-reduced-motion: reduce) { .marigold-bloom { animation: none; } }
 .guest-page .overflow-x-auto { scrollbar-width: thin; scrollbar-color: rgb(245 184 61 / .35) transparent; }
+
+/* ===== Staff dashboard: same gold-brown marigold theme as the guest cover page =====
+   Re-points the shared colour tokens inside .staff-theme only. */
+.staff-theme {
+  --color-ink: #140c08;
+  --color-panel: #1f1410;
+  --color-raised: #2b1c14;
+  --color-line: rgb(245 184 61 / .16);
+  --color-cream: #fbf3e4;
+  --color-muted: #c4b197;
+  --color-saffron: #f8d58a;
+  --color-emerald: #f5b83d;     /* accent: marigold gold */
+  --color-emerald-2: #f8d58a;
+  --color-white: #1f1410;       /* "white" cards turn brown; white text on gold turns dark brown */
+  --color-black: #000;
+  --color-gray-400: #a8977f; --color-gray-500: #c4b197; --color-gray-800: #fbf3e4; --color-gray-900: #fbf3e4;
+  --color-red-50: #3a1512;  --color-red-200: #7f2a22; --color-red-700: #fca5a5; --color-red-800: #fecaca;
+  --color-amber-50: #3a2810; --color-amber-700: #fcd58a; --color-amber-800: #fde3a7; --color-amber-900: #fef0cc;
+  --color-green-50: #10301c; --color-green-200: #1f5a33; --color-green-700: #86efac; --color-green-800: #bbf7d0;
+  --color-amber-100: rgb(245 184 61 / .18); --color-amber-200: rgb(245 184 61 / .35);
+  --color-green-100: rgb(34 197 94 / .18); --color-red-100: rgb(239 68 68 / .18);
+  --color-violet-50: rgb(139 92 246 / .12); --color-violet-100: rgb(139 92 246 / .2); --color-violet-200: rgb(139 92 246 / .35);
+  --color-violet-600: #c4b5fd; --color-violet-700: #c4b5fd; --color-violet-800: #ddd6fe; --color-violet-900: #ede9fe;
+  --color-sky-50: rgb(56 189 248 / .1); --color-sky-200: rgb(56 189 248 / .3);
+  --color-gray-100: #2b1c14; --color-gray-300: #4a3628;
+  color: var(--color-cream);
+  background:
+    radial-gradient(50% 40% at 10% 0%, rgb(245 184 61 / .12), transparent 70%),
+    radial-gradient(45% 40% at 100% 100%, rgb(232 137 43 / .10), transparent 70%),
+    linear-gradient(160deg, #22140d 0%, #140c08 60%, #0f0907 100%);
+}
+.staff-theme .card { box-shadow: 0 10px 30px -12px rgb(0 0 0 / .6); }
+.staff-theme h1, .staff-theme h2 { font-family: "Playfair Display", Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: 0; }
+.staff-theme ::-webkit-scrollbar { width: 8px; height: 8px; }
+.staff-theme ::-webkit-scrollbar-thumb { background: rgb(245 184 61 / .25); border-radius: 8px; }
+.staff-theme * { scrollbar-color: rgb(245 184 61 / .3) transparent; }
+/* The 2D plan is a lit, light-coloured room: keep its original light palette inside the dark dashboard */
+.staff-theme .light-room {
+  --color-panel: #ffffff; --color-raised: #f3f4f6; --color-line: #e5e7eb;
+  --color-cream: #111827; --color-muted: #6b7280; --color-white: #ffffff;
+  --color-emerald: #0f766e; --color-emerald-2: #115e59; --color-saffron: #b45309;
+  --color-gray-400: #9ca3af; --color-gray-500: #6b7280; --color-gray-800: #1f2937; --color-gray-900: #111827;
+  --color-red-50: #fef2f2; --color-red-200: #fecaca; --color-red-700: #b91c1c; --color-red-800: #991b1b;
+  --color-amber-50: #fffbeb; --color-amber-700: #b45309; --color-amber-800: #92400e; --color-amber-900: #78350f;
+  --color-green-50: #f0fdf4; --color-green-200: #bbf7d0; --color-green-700: #15803d; --color-green-800: #166534;
+  color: var(--color-cream);
+}

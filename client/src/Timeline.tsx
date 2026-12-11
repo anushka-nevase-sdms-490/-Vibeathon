@@ -7,8 +7,8 @@ const toMin = (s: string) => Number(s.slice(11, 13)) * 60 + Number(s.slice(14, 1
 const pct = (m: number) => `${((Math.min(Math.max(m, OPEN), CLOSE) - OPEN) / SPAN) * 100}%`;
 
 const BAR: Record<string, string> = {
-  booked: "bg-amber/20 border-amber text-[#7a4a00]",
-  seated: "bg-terracotta/15 border-terracotta text-terracotta",
+  booked: "bg-amber/20 border-amber text-saffron",
+  seated: "bg-terracotta/15 border-terracotta text-red-300",
   completed: "bg-raised border-line text-muted",
 };
 

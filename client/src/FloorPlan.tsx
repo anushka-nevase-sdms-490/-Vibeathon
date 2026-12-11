@@ -40,7 +40,7 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
   return (
     // Outer box is a size container; the plan takes the largest 1000x600 rectangle that fits in it.
     <div className={`grid h-full w-full place-items-center ${d3 ? "diorama-stage overflow-hidden" : ""}`} style={{ containerType: "size", perspective: d3 ? "2400px" : undefined }}>
-      <div className={`plan relative aspect-[1000/600] rounded-xl ${d3 ? "plan-3d" : "overflow-hidden"}`}
+      <div className={`light-room plan relative aspect-[1000/600] rounded-xl ${d3 ? "plan-3d" : "overflow-hidden"}`}
         style={{
           width: d3 ? "min(78cqw, 118cqh)" : "min(100cqw, 166.667cqh)", containerType: "inline-size",
           transformStyle: "preserve-3d", transition: "transform .7s cubic-bezier(.2,.8,.2,1)",

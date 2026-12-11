@@ -80,7 +80,7 @@ export default function App() {
   const reset = () => act(() => api("/reset", { method: "POST" }), "Demo data reset to a fresh evening.");
 
   return (
-    <div className="flex min-h-full lg:h-screen lg:overflow-hidden">
+    <div className="staff-theme flex min-h-full lg:h-screen lg:overflow-hidden">
       <Sidebar view={view} setView={setView} state={state} onReset={reset}
         forecast={<Forecast compact tables={state.tables} reservations={state.reservations} now={state.now} at={at} setAt={(v) => { setAt(v); setSelected(null); if (v) setView("floor"); }} />} />
 
@@ -404,8 +404,8 @@ function TableDetail({ table, state, busy, act, onClose }: { table: Table | null
 /* ------------------------------ Reservations ------------------------------ */
 
 const RES_STYLE: Record<Reservation["status"], [string, string]> = {
-  booked: ["Booked", "bg-[#fde9c8] text-saffron"],
-  seated: ["Seated", "bg-[#fbd9d5] text-terracotta"],
+  booked: ["Booked", "bg-amber/15 text-saffron"],
+  seated: ["Seated", "bg-terracotta/15 text-red-300"],
   completed: ["Done", "bg-raised text-muted"],
   no_show: ["No-show", "bg-raised text-muted line-through"],
   cancelled: ["Cancelled", "bg-raised text-muted line-through"],
@@ -414,10 +414,10 @@ const RES_STYLE: Record<Reservation["status"], [string, string]> = {
 function NoteTag({ notes }: { notes: string }) {
   if (!notes) return null;
   const n = notes.toLowerCase();
-  const [Icon, cls] = n.includes("anniversary") ? [Heart, "bg-[#fbd9d5] text-terracotta"]
-    : n.includes("birthday") || n.includes("cake") ? [Cake, "bg-[#fde9c8] text-saffron"]
-    : n.includes("chair") || n.includes("kid") ? [Baby, "bg-[#d6ecf7] text-[#1e6a8c]"]
-    : [Star, "bg-[#e3e0fb] text-[#4b3fb0]"];
+  const [Icon, cls] = n.includes("anniversary") ? [Heart, "bg-terracotta/15 text-red-300"]
+    : n.includes("birthday") || n.includes("cake") ? [Cake, "bg-amber/15 text-saffron"]
+    : n.includes("chair") || n.includes("kid") ? [Baby, "bg-sky-400/15 text-sky-300"]
+    : [Star, "bg-violet-400/15 text-violet-300"];
   return <span className={`inline-flex max-w-full items-center gap-1 truncate rounded-full px-2 py-0.5 text-[11px] font-bold ${cls}`}><Icon className="size-3 shrink-0" aria-hidden />{notes}</span>;
 }
 
