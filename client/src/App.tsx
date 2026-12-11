@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  Bot, CalendarPlus, Sparkles, Loader2, Maximize2, Minimize2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox, LayoutGrid, CalendarRange,
+  Bot, CalendarPlus, Receipt, Sparkles, Loader2, Maximize2, Minimize2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox, LayoutGrid, CalendarRange,
   Heart, Cake, Baby, Star, X,
 } from "lucide-react";
 import { api, ApiError, hhmm, minsBetween } from "./api";
@@ -8,6 +8,7 @@ import type { Reservation, State, Suggestion, Table } from "./types";
 import { FloorPlan } from "./FloorPlan";
 const FloorPlan3D = lazy(() => import("./FloorPlan3D")); // Three.js loads only when 3D is shown
 import { Timeline } from "./Timeline";
+import { Bills } from "./Bills";
 import { Forecast, forecastTables } from "./Forecast";
 import { BookingDialog, type Booked } from "./BookingDialog";
 import { BookingReplay } from "./BookingReplay";
@@ -24,7 +25,7 @@ export default function App() {
   const [log, setLog] = useState<AutoEntry[]>([]);
   const [replay, setReplay] = useState<Booked | null>(null); // animated replay after a booking
   const [brief, setBrief] = useState<Brief | "loading" | null>(null);
-  const [view, setView] = useState<"floor" | "timeline">("floor");
+  const [view, setView] = useState<"floor" | "timeline" | "bills">("floor");
   const [at, setAt] = useState<string | null>(null); // forecast time; null = live
   const [mode, setMode] = useState<"2d" | "3d">("3d"); // floor camera
   const [big, setBig] = useState(false); // full-screen floor
@@ -113,9 +114,9 @@ export default function App() {
           <section aria-label="Floor plan" className={`card flex flex-col rounded-xl p-4 ${big ? "fixed inset-3 z-40 shadow-2xl" : "relative min-h-[420px] lg:min-h-0"}`}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <h2 className="text-base font-semibold">{view === "floor" ? "Dining room" : "Timeline"}</h2>
+                <h2 className="text-base font-semibold">{view === "floor" ? "Dining room" : view === "timeline" ? "Timeline" : "Table bills"}</h2>
                 <div role="tablist" aria-label="Floor view" className="flex rounded-md bg-raised p-0.5">
-                  {(["floor", "timeline"] as const).map((v) => (
+                  {(["floor", "timeline", "bills"] as const).map((v) => (
                     <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
                       className={`rounded px-2.5 py-1 text-xs font-medium capitalize transition ${view === v ? "bg-panel text-cream shadow-sm" : "text-muted hover:text-cream"}`}>{v}</button>
                   ))}
@@ -162,7 +163,8 @@ export default function App() {
                       )}
                     </div>
                   </div>
-                : <div className="h-full overflow-auto"><Timeline tables={state.tables} reservations={state.reservations} now={state.now} onSelect={(id) => { setSelected(id); setView("floor"); }} /></div>}
+                : view === "timeline" ? <div className="h-full overflow-auto"><Timeline tables={state.tables} reservations={state.reservations} now={state.now} onSelect={(id) => { setSelected(id); setView("floor"); }} /></div>
+                : <div className="h-full overflow-auto"><Bills tables={state.tables} reservations={state.reservations} now={state.now} /></div>}
             </div>
             {view === "floor" && !at && <TableDetail table={table} state={state} busy={busy} act={act} onClose={() => setSelected(null)} />}
           </section>
@@ -256,10 +258,11 @@ function AutoFeed({ log, auto, setAuto }: { log: AutoEntry[]; auto: boolean; set
 
 /* ------------------------------ Layout ------------------------------ */
 
-function Sidebar({ view, setView, state, onReset, forecast }: { view: "floor" | "timeline"; setView: (v: "floor" | "timeline") => void; state: State; onReset: () => void; forecast: React.ReactNode }) {
+function Sidebar({ view, setView, state, onReset, forecast }: { view: "floor" | "timeline" | "bills"; setView: (v: "floor" | "timeline" | "bills") => void; state: State; onReset: () => void; forecast: React.ReactNode }) {
   const nav = [
     { k: "floor" as const, label: "Floor plan", Icon: LayoutGrid, hint: state.tables.filter((t) => t.view === "free").length },
     { k: "timeline" as const, label: "Timeline", Icon: CalendarRange, hint: state.reservations.length },
+    { k: "bills" as const, label: "Bills", Icon: Receipt, hint: state.tables.filter((t) => t.view === "seated").length },
   ];
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-panel p-4 lg:flex">

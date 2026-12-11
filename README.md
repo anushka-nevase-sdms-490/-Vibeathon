@@ -24,6 +24,7 @@ Restaurants still juggle a paper book, the phone and the host's memory. The resu
 | ★ | **Who's next?** | For every free table, suggests the best party to seat: bookings due first, then walk-ins ranked by wait time and seat fit, with a one-line reason. One click seats them. |
 | ★ | **Service Forecast (unique)** | A time-travel slider above the floor plan. Drag or tap the busy-hours bar chart to see **the floor at any time tonight**: which tables will be taken, by whom, and when the rush peaks (e.g. "19:45 · 11 of 12 tables"). Hosts can plan walk-ins and spot the rush before it happens. |
 | ★ | **Guest memory (unique)** | Recognises returning guests by phone number across past visits. **★ VIP · 6 visits** for regulars, **⚠ 2 no-shows** for risky bookings. Typing a known number in a new reservation auto-fills the name and shows "Welcome back" or a no-show warning. |
+| ₹ | **Table bills** | After Timeline: a bill for every table from a made-up Indian menu — running bills for seated tables (grow as the meal goes on), paid bills for finished ones, GST 5% + service charge 10%, and tonight's total sales. |
 | + | **Timeline** | Each table's bookings across the day, with a "now" line. Gaps and busy periods are visible at a glance. |
 
 | Service Forecast (time travel) | Guest memory (no-show warning) | Clash blocked + alternatives |
