@@ -201,7 +201,7 @@ export default function FloorPlan3D({ tables, suggestions, selected, onSelect, n
   ];
   return (
     <div className="relative h-full w-full overflow-hidden rounded-xl" style={{ background: "radial-gradient(80% 70% at 50% 40%, #ffffff, #e8ebef)" }}>
-      <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 6.4, 6.1], fov: 42 }}
+      <Canvas shadows="percentage" dpr={[1, 2]} camera={{ position: [0, 6.4, 6.1], fov: 42 }}
         fallback={<p className="p-6 text-sm text-muted">3D needs WebGL. Switch to 2D.</p>}>
         <Suspense fallback={null}>
           <ambientLight intensity={0.65} />

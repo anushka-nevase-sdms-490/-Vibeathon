@@ -3,7 +3,7 @@ import cors from "cors";
 import { z } from "zod";
 import { db, type ReservationRow, type TableRow, type WaitRow } from "./db.js";
 import { allTables, alternatives, estimateWait, guestProfile, pickTable, suggestions, tableFreeFor, viewStatus } from "./engine.js";
-import { addMin, nowLocal, todayLocal, LAST_SEATING, SERVICE_OPEN, SLOT_MIN } from "./time.js";
+import { addMin, diffMin, nowLocal, todayLocal, LAST_SEATING, SERVICE_OPEN, SLOT_MIN } from "./time.js";
 import { seed } from "./seed.js";
 
 if (!(db.prepare("SELECT COUNT(*) c FROM tables").get() as { c: number }).c) seed();
@@ -189,6 +189,56 @@ app.patch("/api/waitlist/:id", (req, res) => {
   const info = db.prepare("UPDATE waitlist SET status='left' WHERE id=? AND status='waiting'").run(Number(req.params.id));
   if (!info.changes) throw new HttpError(404, "That party is no longer waiting");
   res.json({ ok: true });
+});
+
+// ---- Autopilot: the system runs the floor by itself and explains every decision ----
+type AutoAction = { kind: "seat" | "noshow" | "ready" | "hold"; text: string; why: string };
+app.post("/api/autopilot/tick", (_req, res) => {
+  const now = nowLocal();
+  const acts: AutoAction[] = [];
+  db.transaction(() => {
+    // 1. Tables being reset are ready again
+    for (const t of allTables().filter((t) => t.status === "cleaning")) {
+      db.prepare("UPDATE tables SET status='free' WHERE id=?").run(t.id);
+      acts.push({ kind: "ready", text: `${t.name} reset and set to ready`, why: "Table was marked for cleaning; reset cycle finished." });
+    }
+    // 2. No-shows: late bookings are released. Guest memory makes the rule stricter for risky guests.
+    const late = (db.prepare("SELECT * FROM reservations WHERE status='booked'").all() as ReservationRow[])
+      .filter((r) => r.start_at.slice(0, 10) === now.slice(0, 10));
+    for (const r of late) {
+      const g = guestProfile(r.phone);
+      const grace = g.risk ? 10 : g.vip ? 25 : 15;
+      const lateBy = diffMin(now, r.start_at);
+      if (lateBy > grace) {
+        db.prepare("UPDATE reservations SET status='no_show' WHERE id=?").run(r.id);
+        acts.push({ kind: "noshow", text: `${r.guest_name} marked no-show, table released`,
+          why: `${lateBy} min late. Grace period ${grace} min${g.risk ? ` (shorter: ${g.noShows} past no-shows)` : g.vip ? " (longer: VIP regular)" : ""}.` });
+      }
+    }
+  })();
+  // 3. Seat the best party on every free table (same engine as "Who's next")
+  for (const sg of suggestions()) {
+    const t = db.prepare("SELECT * FROM tables WHERE id=?").get(sg.tableId) as TableRow;
+    if (t.status !== "free") continue;
+    if (sg.kind === "reservation") {
+      const r = db.prepare("SELECT * FROM reservations WHERE id=?").get(sg.id) as ReservationRow;
+      if (diffMin(r.start_at, now) > 0) {
+        acts.push({ kind: "hold", text: `${t.name} held for ${r.guest_name}`, why: `Booking in ${diffMin(r.start_at, now)} min — not giving this table to walk-ins.` });
+        continue;
+      }
+      db.prepare("UPDATE tables SET status='seated', seated_name=?, seated_size=?, seated_until=? WHERE id=?")
+        .run(r.guest_name, r.party_size, addMin(now, r.duration_min), t.id);
+      db.prepare("UPDATE reservations SET status='seated' WHERE id=?").run(r.id);
+      const g = guestProfile(r.phone);
+      acts.push({ kind: "seat", text: `Seated ${r.guest_name} (${r.party_size}) at ${t.name}`, why: `Their booking time has arrived. ${g.vip ? `VIP — ${g.visits} visits, greet by name.` : ""}`.trim() });
+    } else {
+      db.prepare("UPDATE tables SET status='seated', seated_name=?, seated_size=?, seated_until=? WHERE id=?")
+        .run(sg.name, sg.partySize, addMin(now, SLOT_MIN), t.id);
+      db.prepare("UPDATE waitlist SET status='seated' WHERE id=?").run(sg.id);
+      acts.push({ kind: "seat", text: `Seated walk-in ${sg.name} (${sg.partySize}) at ${t.name}`, why: sg.reason });
+    }
+  }
+  res.json({ at: now, actions: acts });
 });
 
 app.post("/api/reset", (_req, res) => { seed(); res.json({ ok: true }); });

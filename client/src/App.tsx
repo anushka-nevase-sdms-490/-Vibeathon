@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  CalendarPlus, Loader2, Maximize2, Minimize2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox, LayoutGrid, CalendarRange,
+  Bot, CalendarPlus, Loader2, Maximize2, Minimize2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox, LayoutGrid, CalendarRange,
   Heart, Cake, Baby, Star, X,
 } from "lucide-react";
 import { api, ApiError, hhmm, minsBetween } from "./api";
@@ -18,7 +18,9 @@ export default function App() {
   const [state, setState] = useState<State | null>(null);
   const [loadError, setLoadError] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
-  const [tab, setTab] = useState<"next" | "bookings" | "walkins">("next");
+  const [tab, setTab] = useState<"next" | "bookings" | "walkins" | "auto">("next");
+  const [auto, setAuto] = useState(false); // Autopilot: the system seats, holds and releases tables by itself
+  const [log, setLog] = useState<AutoEntry[]>([]);
   const [view, setView] = useState<"floor" | "timeline">("floor");
   const [at, setAt] = useState<string | null>(null); // forecast time; null = live
   const [mode, setMode] = useState<"2d" | "3d">("3d"); // floor camera
@@ -42,6 +44,25 @@ export default function App() {
   }, []);
 
   useEffect(() => { load(); const h = setInterval(load, 15000); return () => clearInterval(h); }, [load]);
+
+  // Autopilot loop: every 8 s the server decides and acts; we show each decision with its reason.
+  useEffect(() => {
+    if (!auto) return;
+    let stop = false;
+    const tick = async () => {
+      try {
+        const r = await api<{ at: string; actions: Omit<AutoEntry, "id" | "at">[] }>("/autopilot/tick", { method: "POST" });
+        if (stop) return;
+        setLog((old) => {
+          const fresh = r.actions.filter((a) => a.kind !== "hold" || !old.some((o) => o.text === a.text));
+          return [...fresh.map((a) => ({ ...a, at: r.at, id: ++toastId.current })), ...old].slice(0, 60);
+        });
+        if (r.actions.some((a) => a.kind !== "hold")) load();
+      } catch { /* next tick retries */ }
+    };
+    tick(); const h = setInterval(tick, 8000);
+    return () => { stop = true; clearInterval(h); };
+  }, [auto, load]);
 
   const act = useCallback<Act>(async (fn, ok) => {
     setBusy(true);
@@ -73,7 +94,7 @@ export default function App() {
       <Sidebar view={view} setView={setView} state={state} onReset={reset} />
 
       <main className="flex min-w-0 flex-1 flex-col gap-4 p-4 lg:min-h-0 lg:p-5">
-        <TopBar state={state} onNew={() => setBooking(true)} onReset={reset} />
+        <TopBar state={state} onNew={() => setBooking(true)} onReset={reset} auto={auto} setAuto={(v) => { setAuto(v); if (v) setTab("auto"); }} />
         {loadError && <p role="alert" className="rounded-xl border border-terracotta/40 bg-terracotta/10 px-4 py-2 text-sm font-semibold text-terracotta">Connection lost — showing the last known floor. {loadError}</p>}
         <Kpis state={state} />
 
@@ -138,10 +159,10 @@ export default function App() {
 
           {/* Right column: one panel, three tabs, scrolls inside itself */}
           <aside className="card flex flex-col overflow-hidden rounded-xl lg:min-h-0">
-            <div role="tablist" className="flex shrink-0 border-b border-line px-2">
-              {([["next", "Next up", state.suggestions.length], ["bookings", "Reservations", state.reservations.filter((r) => r.status === "booked").length], ["walkins", "Walk-ins", state.waitlist.length]] as const).map(([k, label, n]) => (
+            <div role="tablist" className="flex shrink-0 overflow-x-auto border-b border-line px-1">
+              {([["next", "Next up", state.suggestions.length], ["bookings", "Reservations", state.reservations.filter((r) => r.status === "booked").length], ["walkins", "Walk-ins", state.waitlist.length], ["auto", "AI log", log.length]] as const).map(([k, label, n]) => (
                 <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                  className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-3 text-sm font-medium transition ${tab === k ? "border-emerald text-cream" : "border-transparent text-muted hover:text-cream"}`}>
+                  className={`-mb-px flex items-center gap-1 whitespace-nowrap border-b-2 px-2 py-3 text-[13px] font-medium transition ${tab === k ? "border-emerald text-cream" : "border-transparent text-muted hover:text-cream"}`}>
                   {label}<span className={`rounded-full px-1.5 text-[11px] font-semibold ${tab === k ? "bg-emerald text-white" : "bg-raised text-muted"}`}>{n}</span>
                 </button>
               ))}
@@ -149,7 +170,8 @@ export default function App() {
             <div className="min-h-0 flex-1 overflow-y-auto">
               {tab === "next" ? <NextUp state={state} busy={busy} act={act} onPick={(id) => { setSelected(id); setView("floor"); }} />
                 : tab === "bookings" ? <Bookings list={state.reservations} now={state.now} busy={busy} act={act} onPick={(id) => { setSelected(id); setView("floor"); }} />
-                : <Walkins state={state} act={act} toast={toast} reload={load} />}
+                : tab === "walkins" ? <Walkins state={state} act={act} toast={toast} reload={load} />
+                : <AutoFeed log={log} auto={auto} setAuto={setAuto} />}
             </div>
           </aside>
         </div>
@@ -158,6 +180,42 @@ export default function App() {
       {booking && <BookingDialog today={state.now.slice(0, 10)} onClose={() => setBooking(false)}
         onBooked={(m) => { setBooking(false); toast("ok", m); load(); }} />}
       <Toasts items={toasts} dismiss={dismiss} />
+    </div>
+  );
+}
+
+/* ------------------------------ Autopilot ------------------------------ */
+
+type AutoEntry = { id: number; at: string; kind: "seat" | "noshow" | "ready" | "hold"; text: string; why: string };
+const AUTO_STYLE: Record<AutoEntry["kind"], { label: string; cls: string }> = {
+  seat: { label: "Seated", cls: "bg-green-100 text-green-800" },
+  noshow: { label: "No-show", cls: "bg-red-100 text-red-800" },
+  ready: { label: "Ready", cls: "bg-sky-100 text-sky-800" },
+  hold: { label: "Held", cls: "bg-amber-100 text-amber-800" },
+};
+
+function AutoFeed({ log, auto, setAuto }: { log: AutoEntry[]; auto: boolean; setAuto: (v: boolean) => void }) {
+  return (
+    <div className="space-y-2 p-3">
+      <div className="rounded-lg border border-violet-200 bg-violet-50 p-3 text-sm text-violet-900">
+        <p className="flex items-center gap-2 font-semibold"><Bot className="size-4" /> Autopilot {auto ? "is running the floor" : "is off"}</p>
+        <p className="mt-1 text-xs leading-relaxed text-violet-800">
+          Every few seconds it decides by itself: seats arriving bookings, gives free tables to the best walk-in, holds tables for upcoming bookings,
+          releases no-shows (stricter for guests with past no-shows, kinder to VIPs) and marks reset tables ready. Every decision is logged with its reason.
+        </p>
+        {!auto && <button onClick={() => setAuto(true)} className="mt-2 rounded-md bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700">Turn on Autopilot</button>}
+      </div>
+      {log.length === 0 ? <p className="p-4 text-center text-sm text-muted">{auto ? "Watching the floor… no action needed yet." : "No decisions yet."}</p>
+        : log.map((e) => (
+          <div key={e.id} className="rise rounded-lg border border-line bg-white p-3">
+            <div className="flex items-center gap-2">
+              <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${AUTO_STYLE[e.kind].cls}`}>{AUTO_STYLE[e.kind].label}</span>
+              <span className="text-sm font-medium">{e.text}</span>
+              <span className="ml-auto text-xs text-muted">{hhmm(e.at)}</span>
+            </div>
+            <p className="mt-1 text-xs text-muted"><b className="font-semibold text-violet-700">Why:</b> {e.why}</p>
+          </div>
+        ))}
     </div>
   );
 }
@@ -198,7 +256,7 @@ function Sidebar({ view, setView, state, onReset }: { view: "floor" | "timeline"
   );
 }
 
-function TopBar({ state, onNew, onReset }: { state: State; onNew: () => void; onReset: () => void }) {
+function TopBar({ state, onNew, onReset, auto, setAuto }: { state: State; onNew: () => void; onReset: () => void; auto: boolean; setAuto: (v: boolean) => void }) {
   return (
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
       <div>
@@ -210,6 +268,11 @@ function TopBar({ state, onNew, onReset }: { state: State; onNew: () => void; on
           <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-sage opacity-60" /><span className="relative inline-flex size-2 rounded-full bg-sage" /></span>
           Live · {hhmm(state.now)}
         </span>
+        <button role="switch" aria-checked={auto} onClick={() => setAuto(!auto)}
+          className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-semibold transition ${auto ? "border-violet-300 bg-violet-600 text-white shadow-md shadow-violet-600/30" : "border-line bg-panel text-cream hover:bg-raised"}`}>
+          <Bot className={`size-4 ${auto ? "animate-pulse" : "text-violet-600"}`} /> Autopilot {auto ? "ON" : "OFF"}
+          <span className={`relative h-4 w-7 rounded-full transition ${auto ? "bg-white/30" : "bg-gray-300"}`}><span className={`absolute top-0.5 size-3 rounded-full bg-white shadow transition-all ${auto ? "left-3.5" : "left-0.5"}`} /></span>
+        </button>
         <Button onClick={onReset} className="lg:hidden"><RotateCcw className="size-4" /> Reset</Button>
         <Button variant="primary" onClick={onNew}><CalendarPlus className="size-4" /> New reservation</Button>
       </div>

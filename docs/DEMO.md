@@ -48,6 +48,10 @@
 **Do:** In the **Service forecast** strip above the room, tap the tallest **red bar** (the peak, e.g. 19:45), or drag the slider.
 > "This is our floor at 7:45 tonight: 11 of 12 tables taken, and here's exactly who sits where. The host sees the rush coming, so they know a walk-in can take M6 now but not the window tables." → click **Back to live**.
 
+### 5d. Autopilot — no human decisions (20 sec, strong close)
+**Do:** Click **Autopilot OFF → ON** (top right). Watch the floor and the **AI log** tab.
+> "Now nobody touches anything. Autopilot seats the bookings that have arrived, gives every free table to the best walk-in, holds tables for bookings coming soon and releases no-shows — using guest memory: a guest with past no-shows gets only 10 minutes' grace, a VIP gets 25. And every decision has a 'Why', so the manager can trust it."
+
 ### 5c. 3D floor (5 sec, anytime)
 **Do:** Open on the **3D** view and click **Full screen**. Drag to spin the room, scroll to zoom, then click a table.
 > "This is the restaurant live, in 3D. Red chairs with people are seated guests, a lit candle means the table is busy, the glow is the table's status, and the pulsing ring is where the next party should go. Drag the forecast slider and the 3D room fills up for 8 PM."
