@@ -3,6 +3,7 @@ import { CalendarPlus, ChefHat, Loader2, RotateCcw, UserPlus, Wand2, AlertTriang
 import { api, ApiError, hhmm, minsBetween } from "./api";
 import type { Reservation, State, Suggestion, Table } from "./types";
 import { FloorPlan } from "./FloorPlan";
+import { Timeline } from "./Timeline";
 import { BookingDialog } from "./BookingDialog";
 import { Badge, Button, Field, inputCls, STATUS, Toasts, type ToastMsg } from "./ui";
 
@@ -11,6 +12,7 @@ export default function App() {
   const [loadError, setLoadError] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
   const [tab, setTab] = useState<"bookings" | "walkins">("bookings");
+  const [view, setView] = useState<"floor" | "timeline">("floor");
   const [booking, setBooking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toasts, setToasts] = useState<ToastMsg[]>([]);
@@ -60,10 +62,17 @@ export default function App() {
         <div className="space-y-4">
           <section aria-label="Floor plan" className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-xl font-bold">Floor</h2>
+              <div role="tablist" aria-label="Floor view" className="flex rounded-lg border border-line bg-panel p-0.5">
+                {(["floor", "timeline"] as const).map((v) => (
+                  <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
+                    className={`rounded-md px-3 py-1 font-display text-lg font-bold capitalize ${view === v ? "bg-raised text-cream" : "text-muted hover:text-cream"}`}>{v}</button>
+                ))}
+              </div>
               <div className="flex flex-wrap gap-2">{(["free", "soon", "seated", "cleaning"] as const).map((v) => <Badge key={v} view={v} />)}</div>
             </div>
-            <FloorPlan tables={state.tables} suggestions={state.suggestions} selected={selected} onSelect={setSelected} />
+            {view === "floor"
+              ? <FloorPlan tables={state.tables} suggestions={state.suggestions} selected={selected} onSelect={setSelected} />
+              : <Timeline tables={state.tables} reservations={state.reservations} now={state.now} onSelect={(id) => { setSelected(id); }} />}
           </section>
           <TableDetail table={table} state={state} busy={busy} act={act} />
         </div>
