@@ -1,5 +1,5 @@
-import { Suspense, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Suspense, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, OrbitControls, RoundedBox } from "@react-three/drei";
 import { Vector3 } from "three";
 import type { Mesh } from "three";
@@ -104,6 +104,18 @@ function Table3D({ t, sug, selected, onSelect }: { t: Table; sug?: Suggestion; s
   );
 }
 
+/** Fit the room to the container on load/resize: wide boxes show the full 10m width, tall ones zoom less. */
+function FitCamera() {
+  const { camera, size } = useThree();
+  useEffect(() => {
+    const aspect = size.width / Math.max(1, size.height);
+    const dist = aspect > 2.2 ? 8.6 : aspect > 1.6 ? 9.4 : aspect > 1.2 ? 10.8 : 13;
+    camera.position.set(0, dist * 0.86, dist * 0.52); // ~60° looking down: whole room visible, still clearly 3D
+    camera.lookAt(0, 0, 0.3);
+  }, [camera, size.width, size.height]);
+  return null;
+}
+
 /** Labels are plain DOM over the canvas; each frame we project their 3D anchor to screen pixels. */
 type Label = { key: string; at: [number, number, number]; node: ReactNode };
 function LabelSync({ labels, layer }: { labels: Label[]; layer: RefObject<HTMLDivElement | null> }) {
@@ -189,7 +201,7 @@ export default function FloorPlan3D({ tables, suggestions, selected, onSelect, n
   ];
   return (
     <div className="relative h-full w-full overflow-hidden rounded-xl" style={{ background: "radial-gradient(80% 70% at 50% 40%, #ffffff, #e8ebef)" }}>
-      <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 9.2, 8.6], fov: 40 }}
+      <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 6.4, 6.1], fov: 42 }}
         fallback={<p className="p-6 text-sm text-muted">3D needs WebGL. Switch to 2D.</p>}>
         <Suspense fallback={null}>
           <ambientLight intensity={0.65} />
@@ -201,7 +213,8 @@ export default function FloorPlan3D({ tables, suggestions, selected, onSelect, n
           {tables.map((t) => <Table3D key={t.id} t={t} sug={sug.get(t.id)} selected={selected === t.id} onSelect={onSelect} />)}
           <ContactShadows position={[0, 0.001, 0]} opacity={0.25} scale={14} blur={2.4} far={3} />
           <LabelSync labels={labels} layer={layer} />
-          <OrbitControls makeDefault enablePan={false} minDistance={5} maxDistance={18} minPolarAngle={0.25} maxPolarAngle={1.2} target={[0, 0, 0.3]} />
+          <FitCamera />
+          <OrbitControls makeDefault enablePan={false} minDistance={3.5} maxDistance={16} minPolarAngle={0.25} maxPolarAngle={1.2} target={[0, 0, 0.3]} />
         </Suspense>
       </Canvas>
       <div ref={layer} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>

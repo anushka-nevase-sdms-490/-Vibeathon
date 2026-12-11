@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  CalendarPlus, Loader2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox, LayoutGrid, CalendarRange,
+  CalendarPlus, Loader2, Maximize2, Minimize2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox, LayoutGrid, CalendarRange,
   Heart, Cake, Baby, Star, X,
 } from "lucide-react";
 import { api, ApiError, hhmm, minsBetween } from "./api";
@@ -22,6 +22,12 @@ export default function App() {
   const [view, setView] = useState<"floor" | "timeline">("floor");
   const [at, setAt] = useState<string | null>(null); // forecast time; null = live
   const [mode, setMode] = useState<"2d" | "3d">("3d"); // floor camera
+  const [big, setBig] = useState(false); // full-screen floor
+  useEffect(() => {
+    if (!big) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && setBig(false);
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, [big]);
   const [booking, setBooking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toasts, setToasts] = useState<ToastMsg[]>([]);
@@ -73,7 +79,7 @@ export default function App() {
 
         <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
           {/* Floor / timeline */}
-          <section aria-label="Floor plan" className="card relative flex min-h-[420px] flex-col rounded-xl p-4 lg:min-h-0">
+          <section aria-label="Floor plan" className={`card flex flex-col rounded-xl p-4 ${big ? "fixed inset-3 z-40 shadow-2xl" : "relative min-h-[420px] lg:min-h-0"}`}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <h2 className="text-base font-semibold">{view === "floor" ? "Dining room" : "Timeline"}</h2>
@@ -92,6 +98,12 @@ export default function App() {
                         className={`rounded px-2.5 py-1 text-xs font-semibold uppercase transition ${mode === m ? "bg-emerald text-white shadow-sm" : "text-muted hover:text-cream"}`}>{m}</button>
                     ))}
                   </div>
+                )}
+                {view === "floor" && (
+                  <button onClick={() => setBig((b) => !b)} aria-pressed={big} title={big ? "Exit full screen (Esc)" : "Full screen"}
+                    className="mr-1 flex items-center gap-1 rounded-md border border-line bg-white px-2.5 py-1 text-xs font-semibold text-cream shadow-sm hover:bg-raised">
+                    {big ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}{big ? "Exit" : "Full screen"}
+                  </button>
                 )}
                 {(["free", "soon", "seated", "cleaning"] as const).map((v) => <Badge key={v} view={v} />)}
               </div>

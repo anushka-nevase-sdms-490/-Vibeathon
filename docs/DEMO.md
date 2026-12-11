@@ -49,7 +49,7 @@
 > "This is our floor at 7:45 tonight: 11 of 12 tables taken, and here's exactly who sits where. The host sees the rush coming, so they know a walk-in can take M6 now but not the window tables." → click **Back to live**.
 
 ### 5c. 3D floor (5 sec, anytime)
-**Do:** Open on the **3D** view. Drag to spin the room, scroll to zoom, then click a table.
+**Do:** Open on the **3D** view and click **Full screen**. Drag to spin the room, scroll to zoom, then click a table.
 > "This is the restaurant live, in 3D. Red chairs with people are seated guests, a lit candle means the table is busy, the glow is the table's status, and the pulsing ring is where the next party should go. Drag the forecast slider and the 3D room fills up for 8 PM."
 
 ### 5a. Unique feature: Guest memory (included in the 2:15 – 2:35 slot if quick, otherwise swap it in for 5b)
