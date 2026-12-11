@@ -1,0 +1,126 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CalendarPlus, Loader2, Wand2, X } from "lucide-react";
+import { api, ApiError, hhmm } from "./api";
+import { Button, Field, inputCls } from "./ui";
+
+type Preview = { ok: true; table: string; reason: string } | { ok: false; alternatives: string[] } | null;
+
+const nextQuarter = () => {
+  const d = new Date(Date.now() + 30 * 60000);
+  d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
+export function BookingDialog({ today, onClose, onBooked }: { today: string; onClose: () => void; onBooked: (msg: string) => void }) {
+  const [f, setF] = useState({ guestName: "", phone: "", partySize: "2", date: today, time: nextQuarter(), notes: "" });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [preview, setPreview] = useState<Preview>(null);
+  const [checking, setChecking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const dlg = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => { dlg.current?.showModal(); }, []);
+
+  // Live preview: which table would we get? (debounced)
+  useEffect(() => {
+    const n = Number(f.partySize);
+    if (!f.date || !/^\d{2}:\d{2}$/.test(f.time) || !Number.isInteger(n) || n < 1 || n > 8) { setPreview(null); return; }
+    setChecking(true);
+    const ctl = setTimeout(() => {
+      api<Preview>(`/availability?partySize=${n}&date=${f.date}&time=${f.time}`)
+        .then(setPreview).catch(() => setPreview(null)).finally(() => setChecking(false));
+    }, 250);
+    return () => clearTimeout(ctl);
+  }, [f.partySize, f.date, f.time]);
+
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
+    setF((p) => ({ ...p, [k]: e.target.value }));
+    setErrors((p) => ({ ...p, [k]: "" }));
+  };
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const errs: Record<string, string> = {};
+    if (f.guestName.trim().length < 2) errs.guestName = "Name needs at least 2 letters";
+    if (!/^\+?[0-9 ()-]{7,18}$/.test(f.phone.trim())) errs.phone = "Enter a valid phone number";
+    const n = Number(f.partySize);
+    if (!Number.isInteger(n) || n < 1 || n > 8) errs.partySize = "1 to 8 guests";
+    setErrors(errs);
+    if (Object.keys(errs).length) return;
+    setSaving(true); setFormError("");
+    try {
+      const r = await api<{ table: string; reason: string }>("/reservations", { method: "POST", body: { ...f, partySize: n } });
+      onBooked(`Booked ${f.guestName.trim()} (${n}) at ${f.time} → table ${r.table}. ${r.reason}`);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrors((err.data.fields as Record<string, string>) ?? {});
+        setFormError(err.message);
+        if (err.data.alternatives) setPreview({ ok: false, alternatives: err.data.alternatives as string[] });
+      } else setFormError("Something went wrong");
+    } finally { setSaving(false); }
+  }
+
+  return (
+    <dialog ref={dlg} onClose={onClose} aria-labelledby="bk-title"
+      className="m-auto w-[min(560px,calc(100vw-2rem))] rounded-2xl border border-line bg-panel p-0 text-cream backdrop:bg-black/70">
+      <form onSubmit={submit} noValidate className="space-y-4 p-6">
+        <div className="flex items-center justify-between">
+          <h2 id="bk-title" className="flex items-center gap-2 font-display text-2xl font-bold"><CalendarPlus className="size-6 text-saffron" /> New booking</h2>
+          <button type="button" onClick={() => dlg.current?.close()} aria-label="Close" className="rounded p-1 text-muted hover:text-cream"><X /></button>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Guest name" error={errors.guestName}>
+            <input autoFocus className={inputCls(errors.guestName)} value={f.guestName} onChange={set("guestName")} placeholder="e.g. Priya Nair" />
+          </Field>
+          <Field label="Phone" error={errors.phone}>
+            <input className={inputCls(errors.phone)} value={f.phone} onChange={set("phone")} inputMode="tel" placeholder="+91 98200 00000" />
+          </Field>
+          <Field label="Party size" error={errors.partySize}>
+            <input type="number" min={1} max={8} className={inputCls(errors.partySize)} value={f.partySize} onChange={set("partySize")} />
+          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Date" error={errors.date}>
+              <input type="date" min={today} className={inputCls(errors.date)} value={f.date} onChange={set("date")} />
+            </Field>
+            <Field label="Time" error={errors.time}>
+              <input type="time" step={900} className={inputCls(errors.time)} value={f.time} onChange={set("time")} />
+            </Field>
+          </div>
+        </div>
+        <Field label="Notes (optional)" error={errors.notes}>
+          <input className={inputCls(errors.notes)} value={f.notes} onChange={set("notes")} placeholder="Allergies, occasion, seating wish…" maxLength={200} />
+        </Field>
+
+        {/* Live table preview */}
+        <div className="min-h-16 rounded-xl border border-line bg-ink/60 p-3 text-sm" aria-live="polite">
+          {checking ? <span className="flex items-center gap-2 text-muted"><Loader2 className="size-4 animate-spin" /> Checking tables…</span>
+            : preview?.ok ? (
+              <p className="flex gap-2"><Wand2 className="mt-0.5 size-4 shrink-0 text-saffron" /><span><b className="text-saffron">Table {preview.table}</b> — {preview.reason}</span></p>
+            ) : preview && !preview.ok ? (
+              <div>
+                <p className="font-semibold text-terracotta">Fully booked for {f.partySize} at {f.time}. No double-booking allowed.</p>
+                {preview.alternatives.length ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <span className="text-muted">Free instead:</span>
+                    {preview.alternatives.map((a) => (
+                      <button key={a} type="button" onClick={() => setF((p) => ({ ...p, time: hhmm(a) }))}
+                        className="rounded-full border border-saffron/60 px-3 py-1 font-semibold text-saffron hover:bg-saffron/10">{hhmm(a)}</button>
+                    ))}
+                  </div>
+                ) : <p className="mt-1 text-muted">No nearby time works — try another day.</p>}
+              </div>
+            ) : <span className="text-muted">Enter party size, date and time to see which table you'd get.</span>}
+        </div>
+
+        {formError && <p role="alert" className="text-sm font-semibold text-terracotta">{formError}</p>}
+        <div className="flex justify-end gap-2">
+          <Button onClick={() => dlg.current?.close()}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={saving || (preview !== null && !preview.ok)}>
+            {saving && <Loader2 className="size-4 animate-spin" />} Confirm booking
+          </Button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
