@@ -140,3 +140,20 @@ export function viewStatus(t: TableRow): { status: "free" | "soon" | "seated" | 
   const soon = next && diffMin(next.start_at, now) <= 30;
   return { status: soon ? "soon" : "free", nextBooking: next };
 }
+
+/** Phone numbers compared by their last 10 digits, so "+91 98200 11111" == "9820011111". */
+export const phoneKey = (p: string) => p.replace(/\D/g, "").slice(-10);
+
+export type GuestProfile = { visits: number; noShows: number; vip: boolean; risk: boolean; lastVisit: string | null; name: string | null };
+
+/** Guest memory: everything we know about a phone number from past reservations. */
+export function guestProfile(phone: string): GuestProfile {
+  const key = phoneKey(phone);
+  const rows = (db.prepare("SELECT guest_name, phone, status, start_at FROM reservations").all() as ReservationRow[])
+    .filter((r) => phoneKey(r.phone) === key && key.length >= 7);
+  const past = rows.filter((r) => r.start_at.slice(0, 10) < nowLocal().slice(0, 10)); // earlier days only
+  const visits = past.filter((r) => r.status === "completed" || r.status === "seated").length;
+  const noShows = past.filter((r) => r.status === "no_show").length;
+  const last = past.filter((r) => r.status === "completed").sort((a, b) => b.start_at.localeCompare(a.start_at))[0];
+  return { visits, noShows, vip: visits >= 5 && noShows === 0, risk: noShows >= 2, lastVisit: last?.start_at ?? null, name: rows[0]?.guest_name ?? null };
+}

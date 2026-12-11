@@ -2,7 +2,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import cors from "cors";
 import { z } from "zod";
 import { db, type ReservationRow, type TableRow, type WaitRow } from "./db.js";
-import { alternatives, estimateWait, pickTable, suggestions, tableFreeFor, viewStatus } from "./engine.js";
+import { alternatives, estimateWait, guestProfile, pickTable, suggestions, tableFreeFor, viewStatus } from "./engine.js";
 import { addMin, nowLocal, todayLocal, LAST_SEATING, SERVICE_OPEN, SLOT_MIN } from "./time.js";
 import { seed } from "./seed.js";
 
@@ -43,13 +43,14 @@ app.get("/api/state", (req, res) => {
     const v = viewStatus(t);
     return { ...t, view: v.status, nextBooking: v.nextBooking };
   });
-  const reservations = db.prepare(
+  const reservations = (db.prepare(
     "SELECT r.*, t.name AS table_name FROM reservations r LEFT JOIN tables t ON t.id = r.table_id WHERE substr(r.start_at,1,10) = ? ORDER BY r.start_at",
-  ).all(date);
+  ).all(date) as ReservationRow[]).map((r) => ({ ...r, guest: guestProfile(r.phone) }));
   const sugg = suggestions();
   const seatableNow = new Set(sugg.filter((s) => s.kind === "walkin").map((s) => s.id));
   const waitlist = (db.prepare("SELECT * FROM waitlist WHERE status = 'waiting' ORDER BY added_at").all() as WaitRow[]).map((w) => ({
     ...w,
+    guest: guestProfile(w.phone),
     // If "Who's next?" already has a table for them, their wait is 0 — keep both views consistent.
     liveWait: seatableNow.has(w.id) ? 0 : estimateWait(w.party_size, w),
   }));
@@ -63,6 +64,12 @@ app.get("/api/state", (req, res) => {
     tables: tables.length,
   };
   res.json({ now: nowLocal(), date, tables, reservations, waitlist, suggestions: sugg, stats });
+});
+
+// ---- Guest memory: look up a phone number while typing ----
+app.get("/api/guest", (req, res) => {
+  const p = parse(z.object({ phone }), req.query);
+  res.json(guestProfile(p.phone));
 });
 
 // ---- Check a slot before booking (live preview in the form) ----

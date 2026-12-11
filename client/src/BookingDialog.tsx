@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CalendarPlus, Loader2, Wand2, X } from "lucide-react";
+import { AlertTriangle, CalendarPlus, Loader2, Star, Wand2, X } from "lucide-react";
+import type { Guest } from "./types";
 import { api, ApiError, hhmm } from "./api";
 import { Button, Field, inputCls } from "./ui";
 
@@ -18,7 +19,20 @@ export function BookingDialog({ today, onClose, onBooked }: { today: string; onC
   const [checking, setChecking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const [guest, setGuest] = useState<Guest | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
+
+  // Guest memory: recognise the phone number as the host types it
+  useEffect(() => {
+    if (!/^\+?[0-9 ()-]{7,18}$/.test(f.phone.trim())) { setGuest(null); return; }
+    const h = setTimeout(() => {
+      api<Guest>(`/guest?phone=${encodeURIComponent(f.phone.trim())}`).then((g) => {
+        setGuest(g.visits || g.noShows ? g : null);
+        if (g.name) setF((p) => (p.guestName.trim() ? p : { ...p, guestName: g.name! }));
+      }).catch(() => setGuest(null));
+    }, 300);
+    return () => clearTimeout(h);
+  }, [f.phone]);
 
   useEffect(() => { dlg.current?.showModal(); }, []);
 
@@ -66,7 +80,7 @@ export function BookingDialog({ today, onClose, onBooked }: { today: string; onC
       className="m-auto w-[min(560px,calc(100vw-2rem))] rounded-lg card p-0 text-cream backdrop:bg-black/70">
       <form onSubmit={submit} noValidate className="space-y-4 p-6">
         <div className="flex items-center justify-between">
-          <h2 id="bk-title" className="flex items-center gap-2 font-display text-3xl font-semibold"><CalendarPlus className="size-6 text-saffron" /> New reservation</h2>
+          <h2 id="bk-title" className="flex items-center gap-2 text-lg font-semibold"><CalendarPlus className="size-5 text-emerald" /> New reservation</h2>
           <button type="button" onClick={() => dlg.current?.close()} aria-label="Close" className="rounded p-1 text-muted hover:text-cream"><X /></button>
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -88,6 +102,19 @@ export function BookingDialog({ today, onClose, onBooked }: { today: string; onC
             </Field>
           </div>
         </div>
+        {guest && (
+          guest.risk ? (
+            <div role="status" className="flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              <span><b>Guest memory:</b> {guest.name ?? "This guest"} has <b>{guest.noShows} past no-shows</b>{guest.visits ? ` and ${guest.visits} visit${guest.visits > 1 ? "s" : ""}` : ""}. Consider calling to confirm, or asking for a deposit.</span>
+            </div>
+          ) : (
+            <div role="status" className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <Star className="mt-0.5 size-4 shrink-0 fill-amber-400 text-amber-500" />
+              <span><b>Welcome back{guest.name ? `, ${guest.name}` : ""}!</b> {guest.visits} past visit{guest.visits > 1 ? "s" : ""}{guest.vip ? " — VIP regular" : ""}{guest.lastVisit ? `, last on ${new Date(guest.lastVisit).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : ""}.</span>
+            </div>
+          )
+        )}
         <Field label="Notes (optional)" error={errors.notes}>
           <input className={inputCls(errors.notes)} value={f.notes} onChange={set("notes")} placeholder="Allergies, occasion, seating wish…" maxLength={200} />
         </Field>
@@ -96,7 +123,7 @@ export function BookingDialog({ today, onClose, onBooked }: { today: string; onC
         <div className="min-h-16 rounded-md border border-line bg-raised/60 p-3 text-sm" aria-live="polite">
           {checking ? <span className="flex items-center gap-2 text-muted"><Loader2 className="size-4 animate-spin" /> Checking tables…</span>
             : preview?.ok ? (
-              <p className="flex gap-2"><Wand2 className="mt-0.5 size-4 shrink-0 text-saffron" /><span><b className="text-emerald-2">Table {preview.table}</b> — {preview.reason}</span></p>
+              <p className="flex gap-2"><Wand2 className="mt-0.5 size-4 shrink-0 text-emerald" /><span><b className="text-emerald-2">Table {preview.table}</b> — {preview.reason}</span></p>
             ) : preview && !preview.ok ? (
               <div>
                 <p className="font-semibold text-terracotta">Fully booked for {f.partySize} at {f.time}. No double-booking allowed.</p>

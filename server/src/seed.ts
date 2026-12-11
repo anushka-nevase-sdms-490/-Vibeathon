@@ -57,6 +57,17 @@ export function seed() {
 
   db.prepare("UPDATE tables SET status='cleaning' WHERE id=?").run(id("P1"));
 
+  // Guest memory: made-up history on earlier days (not shown on tonight's lists)
+  const past = (name: string, phone: string, size: number, daysAgo: number, table: string, status: string) =>
+    insR.run(name, phone, size, addMin(base, -daysAgo * 1440), id(table), status, "", addMin(base, -daysAgo * 1440 - 2880));
+  [7, 14, 21, 35, 49, 63].forEach((d) => past("Priya Nair", "+91 98200 77777", 4, d, "W3", "completed"));     // regular -> VIP
+  [10, 30, 45, 60, 90].forEach((d) => past("Aarav Mehta", "+91 98200 11111", 4, d, "M1", "completed"));      // regular -> VIP
+  [5, 19].forEach((d) => past("Rohan Das", "+91 98200 88888", 2, d, "W2", "no_show"));                        // 2 no-shows -> risk
+  past("Rohan Das", "+91 98200 88888", 2, 40, "W2", "completed");
+  [12, 33].forEach((d) => past("Vikram Patel", "+91 98201 23456", 6, d, "M5", "completed"));
+  [8, 22].forEach((d) => past("Dev Malhotra", "+91 98202 11111", 2, d, "P2", "no_show"));                     // walk-in with risk
+  [6, 13, 27, 41, 55].forEach((d) => past("Fatima Shaikh", "+91 98202 22222", 4, d, "W4", "completed"));      // VIP walk-in
+
   const insW = db.prepare("INSERT INTO waitlist (guest_name, phone, party_size, added_at, quoted_min) VALUES (?,?,?,?,?)");
   insW.run("Dev Malhotra", "+91 98202 11111", 2, addMin(now, -22), 15);
   insW.run("Fatima Shaikh", "+91 98202 22222", 4, addMin(now, -12), 20);

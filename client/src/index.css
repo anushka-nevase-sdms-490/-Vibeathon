@@ -1,45 +1,41 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Playfair Display", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-display: "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
   /* semantic names: ink = page, panel = card, cream = text */
-  --color-ink: #f5f1ea;
+  --color-ink: #f6f7f9;
   --color-panel: #ffffff;
-  --color-raised: #f3eee6;
-  --color-line: #e7dfd2;
-  --color-cream: #1d2422;
-  --color-muted: #6c716a;
-  --color-saffron: #b86e00;      /* accent / booked soon (dark amber, readable on white) */
-  --color-amber: #f4a51c;        /* bright fills */
-  --color-sage: #138a5b;         /* free */
-  --color-terracotta: #d9452f;   /* seated */
-  --color-slate: #7b8593;        /* cleaning */
-  --color-emerald: #0e3b31;      /* brand */
-  --color-emerald-2: #155446;
-  --color-gold: #d4a64a;
+  --color-raised: #f3f4f6;
+  --color-line: #e5e7eb;
+  --color-cream: #111827;
+  --color-muted: #6b7280;
+  --color-saffron: #b45309;     /* amber text */
+  --color-amber: #f59e0b;
+  --color-sage: #16a34a;        /* free */
+  --color-terracotta: #dc2626;  /* seated */
+  --color-slate: #94a3b8;       /* resetting */
+  --color-emerald: #0f766e;     /* brand accent (teal) */
+  --color-emerald-2: #115e59;
+  --color-gold: #f59e0b;
 }
 
 html, body, #root { height: 100%; }
 body {
   @apply bg-ink text-cream font-sans antialiased;
   font-variant-numeric: tabular-nums;
-  background:
-    radial-gradient(900px 500px at 100% -10%, rgb(244 165 28 / .10), transparent 60%),
-    radial-gradient(800px 500px at 20% 110%, rgb(19 138 91 / .08), transparent 60%),
-    var(--color-ink);
-  background-attachment: fixed;
+  letter-spacing: -0.005em;
 }
 :focus-visible { outline: 2px solid var(--color-amber); outline-offset: 2px; }
 
 .card {
   background: var(--color-panel);
   border: 1px solid var(--color-line);
-  box-shadow: 0 1px 2px rgb(29 36 34 / .04), 0 12px 32px -18px rgb(29 36 34 / .25);
+  box-shadow: 0 1px 2px rgb(17 24 39 / .04);
 }
-.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--color-muted); }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--color-muted); }
 .font-display, .display-num { font-variant-numeric: lining-nums tabular-nums; }
-.display-num { font-family: var(--font-display); font-weight: 700; }
+.display-num { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; }
 
 /* Light oak parquet, seen from above */
 .floor-wood {
@@ -62,7 +58,7 @@ body {
   box-shadow: 0 8px 18px -8px rgb(60 40 10 / .35), inset 0 0 0 4px rgb(255 255 255 / .7);
 }
 
-@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(14 59 49 / .45); } 70%,100% { box-shadow: 0 0 0 1.6cqw rgb(14 59 49 / 0); } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(15 118 110 / .4); } 70%,100% { box-shadow: 0 0 0 1.6cqw rgb(15 118 110 / 0); } }
 .suggest-pulse { animation: pulse-ring 2s ease-in-out infinite; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise .35s ease-out both; }
@@ -70,12 +66,12 @@ body {
 
 /* Architectural plan: outer walls + soft paper */
 .plan {
-  background: #f4efe6;
-  box-shadow: inset 0 0 0 0.6cqw #2b3330, 0 1px 2px rgb(0 0 0 / .04);
+  background: #fbfbfc;
+  border: 1px solid var(--color-line);
 }
 .plan-patio {
-  background-color: #eef3ea;
-  background-image: radial-gradient(circle at 1px 1px, rgb(79 107 74 / .18) 1px, transparent 0);
+  background-color: #f3f8f4;
+  background-image: radial-gradient(circle at 1px 1px, rgb(22 163 74 / .14) 1px, transparent 0);
   background-size: 2.2cqw 2.2cqw;
 }
-.table-top { background: linear-gradient(180deg, #ffffff, #faf7f1); }
+.table-top { background: #ffffff; }

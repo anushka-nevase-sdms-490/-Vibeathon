@@ -36,36 +36,36 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
     <div className="grid h-full w-full place-items-center" style={{ containerType: "size" }}>
       <div className="plan relative aspect-[1000/600] overflow-hidden rounded-xl" style={{ width: "min(100cqw, 166.667cqh)", containerType: "inline-size" }}>
         {/* ---------- Architecture ---------- */}
-        <div className="absolute rounded-[0.6cqw] bg-[#eaf3f8]" style={{ left: u(18), top: u(18), width: u(190), bottom: u(18) }} aria-hidden />
-        <div className="absolute rounded-[0.6cqw] bg-[#fbf8f2]" style={{ left: u(214), top: u(18), right: u(214), bottom: u(18) }} aria-hidden />
-        <div className="plan-patio absolute rounded-[0.6cqw]" style={{ right: u(18), top: u(18), width: u(190), bottom: u(18) }} aria-hidden />
+        <div className="absolute rounded-[0.8cqw] border border-dashed border-sky-200 bg-sky-50/70" style={{ left: u(18), top: u(18), width: u(190), bottom: u(18) }} aria-hidden />
+        <div className="absolute rounded-[0.8cqw] border border-dashed border-line bg-white" style={{ left: u(214), top: u(18), right: u(214), bottom: u(18) }} aria-hidden />
+        <div className="plan-patio absolute rounded-[0.8cqw] border border-dashed border-green-200" style={{ right: u(18), top: u(18), width: u(190), bottom: u(18) }} aria-hidden />
         {/* window glazing on the left wall */}
         {[60, 190, 320, 450].map((y) => (
-          <div key={y} className="absolute bg-sky-400/70" style={{ left: u(4), top: u(y), width: u(6), height: u(90), borderRadius: u(3) }} aria-hidden />
+          <div key={y} className="absolute bg-sky-300" style={{ left: u(4), top: u(y), width: u(6), height: u(90), borderRadius: u(3) }} aria-hidden />
         ))}
         {/* kitchen block */}
-        <div className="absolute flex items-center justify-center gap-[0.6cqw] rounded-b-[0.8cqw] bg-[#2b3330] font-bold uppercase tracking-[0.2em] text-white/80"
+        <div className="absolute flex items-center justify-center gap-[0.6cqw] rounded-b-[0.8cqw] border border-t-0 border-line bg-raised font-semibold uppercase tracking-[0.16em] text-muted"
           style={{ left: u(390), top: 0, width: u(220), height: u(40), fontSize: u(11) }}>
           <CookingPot style={{ width: u(14), height: u(14) }} aria-hidden /> Kitchen
         </div>
         {/* bar counter + stools */}
-        <div className="absolute flex items-center justify-center gap-[0.6cqw] rounded-full bg-gradient-to-b from-[#7a5634] to-[#57391f] font-bold uppercase tracking-[0.2em] text-[#f6e3c3] shadow-md"
+        <div className="absolute flex items-center justify-center gap-[0.6cqw] rounded-full border border-line bg-raised font-semibold uppercase tracking-[0.16em] text-muted"
           style={{ left: u(300), bottom: u(52), width: u(300), height: u(26), fontSize: u(10) }}>
           <Wine style={{ width: u(12), height: u(12) }} aria-hidden /> Bar
         </div>
         {[330, 375, 420, 465, 510, 555].map((x) => (
-          <span key={x} className="absolute rounded-full border-2 border-[#57391f]/40 bg-white" style={{ left: u(x), bottom: u(34), width: u(14), height: u(14) }} aria-hidden />
+          <span key={x} className="absolute rounded-full border border-line bg-white" style={{ left: u(x), bottom: u(34), width: u(14), height: u(14) }} aria-hidden />
         ))}
         {/* entrance */}
-        <div className="absolute flex items-center justify-center gap-[0.6cqw] rounded-t-[0.8cqw] bg-emerald font-bold uppercase tracking-[0.2em] text-white"
+        <div className="absolute flex items-center justify-center gap-[0.6cqw] rounded-t-[0.8cqw] bg-emerald font-semibold uppercase tracking-[0.16em] text-white"
           style={{ left: u(640), bottom: 0, width: u(140), height: u(26), fontSize: u(10) }}>
           <DoorOpen style={{ width: u(12), height: u(12) }} aria-hidden /> Entrance
         </div>
         {/* zone labels */}
         {([["Window", 30], ["Main dining", 232]] as const).map(([l, x]) => (
-          <span key={l} className="absolute font-bold uppercase tracking-[0.22em] text-muted" style={{ left: u(x), top: u(28), fontSize: u(10) }}>{l}</span>
+          <span key={l} className="absolute font-semibold uppercase tracking-[0.16em] text-muted" style={{ left: u(x), top: u(28), fontSize: u(10) }}>{l}</span>
         ))}
-        <span className="absolute flex items-center gap-[0.4cqw] font-bold uppercase tracking-[0.22em] text-[#4f6b4a]" style={{ right: u(30), top: u(28), fontSize: u(10) }}>
+        <span className="absolute flex items-center gap-[0.4cqw] font-semibold uppercase tracking-[0.16em] text-green-700" style={{ right: u(30), top: u(28), fontSize: u(10) }}>
           <Trees style={{ width: u(11), height: u(11) }} aria-hidden /> Patio
         </span>
 
@@ -95,7 +95,7 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
                     left: u(c.x), top: u(c.y), width: u(c.v ? 12 : 20), height: u(c.v ? 20 : 12), borderRadius: u(5),
                     transform: "translate(-50%,-50%)",
                     background: i < seatedCount ? "var(--color-terracotta)" : "#ffffff",
-                    border: `${u(2)} solid ${i < seatedCount ? "var(--color-terracotta)" : "#d9d2c5"}`,
+                    border: `${u(1.5)} solid ${i < seatedCount ? "var(--color-terracotta)" : "#d1d5db"}`,
                   }} />
               ))}
               {sug && (
@@ -107,21 +107,21 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
                 className={`table-top absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center overflow-hidden transition-transform duration-200 hover:scale-[1.06]`}
                 style={{
                   width: u(w), height: u(h), borderRadius: t.capacity <= 2 ? "9999px" : u(14),
-                  boxShadow: `0 0 0 ${u(3)} ${RING[t.view]}${isSel ? `, 0 0 0 ${u(8)} rgb(14 59 49 / .25)` : ""}, 0 ${u(8)} ${u(18)} -${u(8)} rgb(40 30 10 / .35)`,
+                  boxShadow: `0 0 0 ${u(2.5)} ${RING[t.view]}${isSel ? `, 0 0 0 ${u(7)} rgb(15 118 110 / .22)` : ""}, 0 ${u(2)} ${u(6)} rgb(17 24 39 / .10)`,
                   outline: t.view === "cleaning" ? `${u(2)} dashed var(--color-slate)` : undefined, outlineOffset: u(-7),
                 }}>
-                <span className="font-extrabold leading-none text-cream" style={{ fontSize: fz(17, 13) }}>{t.name}</span>
+                <span className="font-bold leading-none tracking-tight text-cream" style={{ fontSize: fz(16, 13) }}>{t.name}</span>
                 <span className={`mt-[0.3cqw] flex items-center gap-[0.3cqw] whitespace-nowrap font-bold ${over ? "text-terracotta" : s.text}`} style={{ fontSize: fz(9.5, 9) }}>
                   <s.Icon style={{ width: u(10), height: u(10) }} aria-hidden />{sub}
                 </span>
                 {t.view === "seated" && (
-                  <span className="absolute inset-x-0 bottom-0 bg-[#efe9df]" style={{ height: u(4) }} aria-hidden>
+                  <span className="absolute inset-x-0 bottom-0 bg-raised" style={{ height: u(4) }} aria-hidden>
                     <span className={`block h-full ${over ? "bg-terracotta" : left! < 15 ? "bg-amber" : "bg-sage"}`} style={{ width: `${used * 100}%` }} />
                   </span>
                 )}
               </button>
               {sug && (
-                <span className="pointer-events-none absolute z-10 whitespace-nowrap rounded-full bg-emerald font-bold text-white shadow-md"
+                <span className="pointer-events-none absolute z-10 whitespace-nowrap rounded-full bg-emerald font-semibold text-white shadow-sm"
                   style={{ left: 0, transform: "translateX(-50%)", top: u(-h / 2 - 34), fontSize: fz(9.5, 9), padding: `${u(2)} ${u(7)}` }}>
                   ★ Next: {sug.name.split(" ")[0]}
                 </span>

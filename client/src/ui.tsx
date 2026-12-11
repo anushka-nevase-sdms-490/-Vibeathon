@@ -12,7 +12,7 @@ export const STATUS: Record<View, { label: string; text: string; bg: string; bor
 export function Badge({ view }: { view: View }) {
   const s = STATUS[view];
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${s.text} ${s.bg}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.text} ${s.bg}`}>
       <s.Icon className="size-3.5" aria-hidden /> {s.label}
     </span>
   );
@@ -21,13 +21,13 @@ export function Badge({ view }: { view: View }) {
 type BtnProps = { children: ReactNode; onClick?: () => void; variant?: "primary" | "ghost" | "danger"; type?: "button" | "submit"; disabled?: boolean; className?: string; title?: string };
 export function Button({ children, onClick, variant = "ghost", type = "button", disabled, className = "", title }: BtnProps) {
   const v = {
-    primary: "bg-emerald text-white hover:bg-emerald-2 font-bold shadow-[0_6px_16px_-8px_rgb(14_59_49/.8)]",
+    primary: "bg-emerald text-white hover:bg-emerald-2 font-semibold shadow-sm",
     ghost: "bg-panel text-cream hover:bg-raised border border-line",
     danger: "bg-transparent text-terracotta hover:bg-terracotta/10 border border-terracotta/40",
   }[variant];
   return (
     <button type={type} onClick={onClick} disabled={disabled} title={title}
-      className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${v} ${className}`}>
+      className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${v} ${className}`}>
       {children}
     </button>
   );
@@ -36,7 +36,7 @@ export function Button({ children, onClick, variant = "ghost", type = "button", 
 export function Field({ label, error, children, hint }: { label: string; error?: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block space-y-1">
-      <span className="text-sm font-semibold text-muted">{label}</span>
+      <span className="text-xs font-medium text-muted">{label}</span>
       {children}
       {error ? <span role="alert" className="block text-xs font-semibold text-terracotta">{error}</span>
         : hint ? <span className="block text-xs text-muted">{hint}</span> : null}
@@ -45,7 +45,7 @@ export function Field({ label, error, children, hint }: { label: string; error?:
 }
 
 export const inputCls = (err?: string) =>
-  `w-full rounded-lg border bg-white px-3 py-2 text-cream placeholder:text-muted/60 outline-none focus:border-emerald focus:ring-2 focus:ring-emerald/15 ${err ? "border-terracotta" : "border-line"}`;
+  `w-full rounded-md border bg-white px-3 py-1.5 text-sm text-cream placeholder:text-muted/60 outline-none focus:border-emerald focus:ring-2 focus:ring-emerald/15 ${err ? "border-terracotta" : "border-line"}`;
 
 export type ToastMsg = { id: number; kind: "ok" | "err"; text: string };
 export function Toasts({ items, dismiss }: { items: ToastMsg[]; dismiss: (id: number) => void }) {
