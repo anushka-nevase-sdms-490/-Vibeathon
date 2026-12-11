@@ -32,8 +32,9 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
 }) {
   const suggested = new Map(suggestions.map((s) => [s.tableId, s]));
   return (
-    <div className="@container">
-      <div className="plan relative aspect-[1000/600] w-full overflow-hidden rounded-xl">
+    // Outer box is a size container; the plan takes the largest 1000x600 rectangle that fits in it.
+    <div className="grid h-full w-full place-items-center" style={{ containerType: "size" }}>
+      <div className="plan relative aspect-[1000/600] overflow-hidden rounded-xl" style={{ width: "min(100cqw, 166.667cqh)", containerType: "inline-size" }}>
         {/* ---------- Architecture ---------- */}
         <div className="absolute rounded-[0.6cqw] bg-[#eaf3f8]" style={{ left: u(18), top: u(18), width: u(190), bottom: u(18) }} aria-hidden />
         <div className="absolute rounded-[0.6cqw] bg-[#fbf8f2]" style={{ left: u(214), top: u(18), right: u(214), bottom: u(18) }} aria-hidden />

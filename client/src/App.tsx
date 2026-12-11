@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   CalendarPlus, Loader2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox, LayoutGrid, CalendarRange,
-  Users, CalendarClock, Hourglass, Heart, Cake, Baby, Star, ChevronRight,
+  Users, CalendarClock, Hourglass, Heart, Cake, Baby, Star, ChevronRight, X,
 } from "lucide-react";
 import { api, ApiError, hhmm, minsBetween } from "./api";
 import type { Reservation, State, Suggestion, Table } from "./types";
@@ -59,53 +59,56 @@ export default function App() {
   const reset = () => act(() => api("/reset", { method: "POST" }), "Demo data reset to a fresh evening.");
 
   return (
-    <div className="flex min-h-full">
+    <div className="flex min-h-full lg:h-screen lg:overflow-hidden">
       <Sidebar view={view} setView={setView} state={state} onReset={reset} />
 
-      <main className="min-w-0 flex-1 space-y-5 p-4 lg:p-6">
+      <main className="flex min-w-0 flex-1 flex-col gap-4 p-4 lg:min-h-0 lg:p-5">
         <TopBar state={state} onNew={() => setBooking(true)} onReset={reset} />
         {loadError && <p role="alert" className="rounded-xl border border-terracotta/40 bg-terracotta/10 px-4 py-2 text-sm font-semibold text-terracotta">Connection lost — showing the last known floor. {loadError}</p>}
         <Kpis state={state} />
 
-        <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_420px]">
-          <div className="space-y-5">
-            <section aria-label="Floor plan" className="card rounded-2xl p-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="font-display text-2xl font-bold">{view === "floor" ? "Dining room" : "Tonight's timeline"}</h2>
-                  <p className="text-sm text-muted">{view === "floor" ? "Tap a table to seat, clear or reset it." : "Every table's bookings across the day."}</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {(["free", "soon", "seated", "cleaning"] as const).map((v) => <Badge key={v} view={v} />)}
-                  <div role="tablist" aria-label="Floor view" className="ml-1 flex rounded-full bg-raised p-1 lg:hidden">
-                    {(["floor", "timeline"] as const).map((v) => (
-                      <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
-                        className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${view === v ? "bg-panel shadow" : "text-muted"}`}>{v}</button>
-                    ))}
-                  </div>
+        <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
+          {/* Floor / timeline */}
+          <section aria-label="Floor plan" className="card relative flex min-h-[420px] flex-col rounded-2xl p-4 lg:min-h-0">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <h2 className="font-display text-2xl font-bold">{view === "floor" ? "Dining room" : "Tonight's timeline"}</h2>
+                <div role="tablist" aria-label="Floor view" className="flex rounded-full bg-raised p-1">
+                  {(["floor", "timeline"] as const).map((v) => (
+                    <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
+                      className={`rounded-full px-3 py-1 text-xs font-bold capitalize transition ${view === v ? "bg-panel text-cream shadow" : "text-muted hover:text-cream"}`}>{v}</button>
+                  ))}
                 </div>
               </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(["free", "soon", "seated", "cleaning"] as const).map((v) => <Badge key={v} view={v} />)}
+              </div>
+            </div>
+            <div className="min-h-0 flex-1">
               {view === "floor"
                 ? <FloorPlan tables={state.tables} suggestions={state.suggestions} selected={selected} onSelect={setSelected} now={state.now} />
-                : <Timeline tables={state.tables} reservations={state.reservations} now={state.now} onSelect={(id) => { setSelected(id); setView("floor"); }} />}
-            </section>
-            <TableDetail table={table} state={state} busy={busy} act={act} />
-          </div>
+                : <div className="h-full overflow-auto"><Timeline tables={state.tables} reservations={state.reservations} now={state.now} onSelect={(id) => { setSelected(id); setView("floor"); }} /></div>}
+            </div>
+            {view === "floor" && <TableDetail table={table} state={state} busy={busy} act={act} onClose={() => setSelected(null)} />}
+          </section>
 
-          <aside className="grid content-start gap-5 lg:grid-cols-2 2xl:grid-cols-1">
+          {/* Right column: scrolls inside itself */}
+          <aside className="flex flex-col gap-4 lg:min-h-0">
             <NextUp state={state} busy={busy} act={act} onPick={(id) => { setSelected(id); setView("floor"); }} />
-            <div className="card overflow-hidden rounded-2xl">
-              <div role="tablist" className="flex gap-1 border-b border-line bg-raised/60 p-1.5">
+            <div className="card flex flex-col overflow-hidden rounded-2xl lg:min-h-0 lg:flex-1">
+              <div role="tablist" className="flex shrink-0 gap-1 border-b border-line bg-raised/60 p-1.5">
                 {([["bookings", "Reservations", state.reservations.filter((r) => r.status === "booked").length], ["walkins", "Walk-ins", state.waitlist.length]] as const).map(([k, label, n]) => (
                   <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                    className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${tab === k ? "bg-panel text-cream shadow-sm" : "text-muted hover:text-cream"}`}>
+                    className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${tab === k ? "bg-panel text-cream shadow-sm" : "text-muted hover:text-cream"}`}>
                     {label}<span className={`rounded-full px-2 py-0.5 text-[11px] ${tab === k ? "bg-emerald text-white" : "bg-line text-muted"}`}>{n}</span>
                   </button>
                 ))}
               </div>
-              {tab === "bookings"
-                ? <Bookings list={state.reservations} now={state.now} busy={busy} act={act} onPick={setSelected} />
-                : <Walkins state={state} act={act} toast={toast} reload={load} />}
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                {tab === "bookings"
+                  ? <Bookings list={state.reservations} now={state.now} busy={busy} act={act} onPick={(id) => { setSelected(id); setView("floor"); }} />
+                  : <Walkins state={state} act={act} toast={toast} reload={load} />}
+              </div>
             </div>
           </aside>
         </div>
@@ -126,11 +129,11 @@ function Sidebar({ view, setView, state, onReset }: { view: "floor" | "timeline"
     { k: "timeline" as const, label: "Timeline", Icon: CalendarRange, hint: `${state.reservations.length} today` },
   ];
   return (
-    <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col bg-emerald p-5 text-white lg:flex">
+    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-emerald p-5 text-white lg:flex">
       <div className="flex items-center gap-3">
-        <div className="grid size-11 place-items-center rounded-xl bg-gradient-to-br from-[#f1cd7a] to-gold font-display text-xl font-bold italic text-emerald shadow-lg" aria-hidden>ML</div>
+        <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#f1cd7a] to-gold font-display text-xl font-bold italic text-emerald shadow-lg" aria-hidden>ML</div>
         <div>
-          <p className="font-display text-lg font-bold leading-tight">Maison Lumière</p>
+          <p className="whitespace-nowrap font-display text-[17px] font-bold leading-tight">Maison Lumière</p>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">TableFlow</p>
         </div>
       </div>
@@ -164,10 +167,10 @@ function TopBar({ state, onNew, onReset }: { state: State; onNew: () => void; on
   const h = Number(state.now.slice(11, 13));
   const greet = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4">
+    <header className="flex shrink-0 flex-wrap items-end justify-between gap-4">
       <div>
         <p className="text-sm font-semibold text-muted">{greet} · {new Date(state.now).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
-        <h1 className="font-display text-3xl font-bold tracking-tight 2xl:text-4xl">Tonight at <span className="italic text-emerald-2">Maison Lumière</span></h1>
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight">Tonight at <span className="italic text-emerald-2">Maison Lumière</span></h1>
       </div>
       <div className="flex items-center gap-3">
         <span className="flex items-center gap-2 rounded-full bg-panel px-4 py-2 text-sm font-bold shadow-sm ring-1 ring-line">
@@ -184,7 +187,7 @@ function TopBar({ state, onNew, onReset }: { state: State; onNew: () => void; on
 function Ring({ value, total }: { value: number; total: number }) {
   const r = 26, c = 2 * Math.PI * r, p = total ? value / total : 0;
   return (
-    <svg viewBox="0 0 64 64" className="size-16 -rotate-90" aria-hidden>
+    <svg viewBox="0 0 64 64" className="size-14 -rotate-90" aria-hidden>
       <circle cx="32" cy="32" r={r} fill="none" stroke="var(--color-raised)" strokeWidth="8" />
       <circle cx="32" cy="32" r={r} fill="none" stroke="var(--color-terracotta)" strokeWidth="8" strokeLinecap="round"
         strokeDasharray={`${c * p} ${c}`} style={{ transition: "stroke-dasharray .6s ease" }} />
@@ -202,15 +205,15 @@ function Kpis({ state }: { state: State }) {
     { label: "Walk-ins waiting", value: state.waitlist.length, sub: state.waitlist.length ? `~${avgWait} min average wait` : "nobody waiting", Icon: Hourglass, tint: "bg-[#e3e0fb] text-[#4b3fb0]" },
   ];
   return (
-    <section aria-label="Tonight in numbers" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <div className="card flex items-center gap-4 rounded-2xl p-4">
+    <section aria-label="Tonight in numbers" className="grid shrink-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="card flex items-center gap-4 rounded-2xl px-4 py-3">
         <div className="relative"><Ring value={s.seatedNow} total={s.tables} /><span className="absolute inset-0 grid place-items-center text-sm font-extrabold">{pct}%</span></div>
-        <div><p className="eyebrow">Occupancy</p><p className="display-num text-3xl">{s.seatedNow}<span className="text-lg text-muted">/{s.tables}</span></p><p className="text-xs text-muted">tables in use</p></div>
+        <div><p className="eyebrow">Occupancy</p><p className="display-num text-[26px] leading-tight">{s.seatedNow}<span className="text-lg text-muted">/{s.tables}</span></p><p className="text-xs text-muted">tables in use</p></div>
       </div>
       {cards.map(({ label, value, sub, Icon, tint }) => (
-        <div key={label} className="card flex items-center gap-4 rounded-2xl p-4">
-          <span className={`grid size-14 place-items-center rounded-2xl ${tint}`}><Icon className="size-6" aria-hidden /></span>
-          <div><p className="eyebrow">{label}</p><p className="display-num text-3xl">{value}</p><p className="text-xs text-muted">{sub}</p></div>
+        <div key={label} className="card flex items-center gap-4 rounded-2xl px-4 py-3">
+          <span className={`grid size-12 shrink-0 place-items-center rounded-2xl ${tint}`}><Icon className="size-5" aria-hidden /></span>
+          <div><p className="eyebrow">{label}</p><p className="display-num text-[26px] leading-tight">{value}</p><p className="text-xs text-muted">{sub}</p></div>
         </div>
       ))}
     </section>
@@ -228,27 +231,28 @@ function seatSuggestion(s: Suggestion) {
 function NextUp({ state, busy, act, onPick }: { state: State; busy: boolean; act: Act; onPick: (id: number) => void }) {
   const byId = useMemo(() => new Map(state.tables.map((t) => [t.id, t])), [state.tables]);
   return (
-    <section aria-labelledby="next-title" className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald to-emerald-2 p-5 text-white shadow-[0_20px_40px_-20px_rgb(14_59_49/.9)]">
+    <section aria-labelledby="next-title" className="relative flex shrink-0 flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-emerald to-emerald-2 p-4 text-white shadow-[0_20px_40px_-20px_rgb(14_59_49/.9)] lg:max-h-[52%]">
       <div className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-amber/25 blur-2xl" aria-hidden />
-      <div className="relative">
+      <div className="relative flex min-h-0 flex-col">
         <h2 id="next-title" className="flex items-center gap-2 font-display text-2xl font-bold"><Wand2 className="size-5 text-amber" /> Who's next?</h2>
-        <p className="mb-4 text-xs text-white/65">The best party for every free table: bookings first, then walk-ins by wait time and fit.</p>
+        <p className="mb-3 text-xs text-white/65">Best party for every free table — bookings first, then walk-ins by wait and fit.</p>
         {state.suggestions.length === 0 ? (
           <p className="rounded-xl border border-dashed border-white/25 p-4 text-sm text-white/70">No one to seat right now. Free tables appear here as soon as a party fits.</p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="-mr-1 min-h-0 space-y-2 overflow-y-auto pr-1">
             {state.suggestions.map((s, i) => {
               const t = byId.get(s.tableId)!;
               return (
-                <li key={`${s.kind}${s.id}`} className="rise flex items-center gap-3 rounded-xl bg-white p-3 text-cream shadow-sm" style={{ animationDelay: `${i * 50}ms` }}>
+                <li key={`${s.kind}${s.id}`} className="rise flex items-center gap-3 rounded-xl bg-white p-2.5 text-cream shadow-sm" style={{ animationDelay: `${i * 50}ms` }}>
                   <button onClick={() => onPick(t.id)} aria-label={`Show table ${t.name}`}
                     className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#d4efe2] font-display text-lg font-bold text-sage hover:ring-2 hover:ring-sage">{t.name}</button>
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5 truncate font-bold">{s.name}
+                    <p className="truncate font-bold leading-tight">{s.name}</p>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-xs">
                       <span className={`rounded-full px-1.5 py-px text-[10px] font-bold ${s.kind === "reservation" ? "bg-[#fde9c8] text-saffron" : "bg-[#e3e0fb] text-[#4b3fb0]"}`}>{s.kind === "reservation" ? "Booking" : "Walk-in"}</span>
-                      <span className="text-xs font-semibold text-muted">{s.partySize} guests</span>
+                      <span className="font-semibold text-muted">{s.partySize} guests</span>
                     </p>
-                    <p className="text-xs leading-snug text-muted">{s.reason}</p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-muted">{s.reason}</p>
                   </div>
                   <Button variant="primary" disabled={busy} onClick={() => act(() => seatSuggestion(s), `Seated ${s.name} at ${t.name}.`)}>Seat <ChevronRight className="size-3.5" /></Button>
                 </li>
@@ -263,34 +267,35 @@ function NextUp({ state, busy, act, onPick }: { state: State; busy: boolean; act
 
 /* ------------------------------ Table detail ------------------------------ */
 
-function TableDetail({ table, state, busy, act }: { table: Table | null; state: State; busy: boolean; act: Act }) {
+function TableDetail({ table, state, busy, act, onClose }: { table: Table | null; state: State; busy: boolean; act: Act; onClose: () => void }) {
   if (!table) return null;
   const sug = state.suggestions.find((s) => s.tableId === table.id);
   const fitting = state.waitlist.filter((w) => w.party_size <= table.capacity);
   const setStatus = (status: "free" | "cleaning", msg: string) => act(() => api(`/tables/${table.id}`, { method: "PATCH", body: { status } }), msg);
   return (
-    <section aria-label={`Table ${table.name}`} className="card rise rounded-2xl p-5">
+    <section aria-label={`Table ${table.name}`} className="rise absolute bottom-4 left-1/2 z-20 w-[min(720px,calc(100%-2rem))] -translate-x-1/2 rounded-2xl border border-line bg-panel/95 p-3 shadow-[0_24px_60px_-20px_rgb(29_36_34/.55)] backdrop-blur">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="grid size-12 place-items-center rounded-xl bg-raised font-display text-xl font-bold">{table.name}</span>
+        <span className="grid size-10 place-items-center rounded-xl bg-raised text-base font-extrabold">{table.name}</span>
         <div>
-          <h3 className="font-display text-2xl font-bold leading-tight">Table {table.name}</h3>
+          <h3 className="text-base font-extrabold leading-tight">Table {table.name}</h3>
           <p className="text-sm text-muted">{table.capacity} seats · {table.zone}</p>
         </div>
         <Badge view={table.view} />
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {table.status === "seated" && <Button disabled={busy} onClick={() => setStatus("cleaning", `${table.name}: party left, now being reset.`)}>Party left → reset table</Button>}
           {table.status === "cleaning" && <Button variant="primary" disabled={busy} onClick={() => setStatus("free", `${table.name} is ready for guests.`)}>Mark ready</Button>}
           {table.status === "free" && <Button disabled={busy} onClick={() => setStatus("cleaning", `${table.name} marked for reset.`)}>Needs reset</Button>}
+          <button onClick={onClose} aria-label="Close table details" className="grid size-9 place-items-center rounded-lg text-muted hover:bg-raised hover:text-cream"><X className="size-4" /></button>
         </div>
       </div>
-      <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-        <div className="rounded-xl bg-raised/70 p-3.5">
+      <div className="mt-2 grid gap-2 text-[13px] sm:grid-cols-2">
+        <div className="rounded-lg bg-raised/70 px-3 py-1.5">
           <p className="eyebrow">At the table now</p>
           {table.status === "seated"
             ? <p className="mt-1 flex items-center gap-2"><Avatar name={table.seated_name ?? "?"} size="size-7" /><b>{table.seated_name}</b> · {table.seated_size} guests · due out {table.seated_until ? hhmm(table.seated_until) : "—"}</p>
             : <p className="mt-1">{STATUS[table.view].label}</p>}
         </div>
-        <div className="rounded-xl bg-raised/70 p-3.5">
+        <div className="rounded-lg bg-raised/70 px-3 py-1.5">
           <p className="eyebrow">Next reservation</p>
           {table.nextBooking
             ? <p className="mt-1 flex items-center gap-2"><Avatar name={table.nextBooking.guest_name} size="size-7" /><b>{table.nextBooking.guest_name}</b> · {table.nextBooking.party_size} at {hhmm(table.nextBooking.start_at)}</p>
@@ -298,7 +303,7 @@ function TableDetail({ table, state, busy, act }: { table: Table | null; state: 
         </div>
       </div>
       {table.status === "free" && (sug || fitting.length > 0) && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           {sug && <Button variant="primary" disabled={busy} onClick={() => act(() => seatSuggestion(sug), `Seated ${sug.name} at ${table.name}.`)}><Wand2 className="size-4" /> Seat {sug.name}</Button>}
           {fitting.filter((w) => !(sug?.kind === "walkin" && sug.id === w.id)).map((w) => (
             <Button key={w.id} disabled={busy} onClick={() => act(() => api(`/waitlist/${w.id}/seat`, { method: "POST", body: { tableId: table.id } }), `Seated ${w.guest_name} at ${table.name}.`)}>
@@ -343,7 +348,7 @@ function Bookings({ list, now, busy, act, onPick }: { list: Reservation[]; now: 
       {shown.length === 0 ? (
         <div className="grid place-items-center gap-2 p-10 text-center text-sm text-muted"><Inbox className="size-9 text-line" /> No reservations to show.<br />Use “New reservation” to add one.</div>
       ) : (
-        <ul className="max-h-[560px] space-y-2 overflow-y-auto pr-1">
+        <ul className="space-y-2">
           {shown.map((r) => {
             const late = r.status === "booked" ? minsBetween(now, r.start_at) : 0;
             const [label, cls] = RES_STYLE[r.status];
@@ -355,9 +360,10 @@ function Bookings({ list, now, busy, act, onPick }: { list: Reservation[]; now: 
                   </div>
                   <Avatar name={r.guest_name} />
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold leading-tight">{r.guest_name} <span className="whitespace-nowrap font-semibold text-muted">· {r.party_size} guests</span></p>
+                    <p className="truncate font-bold leading-tight">{r.guest_name}</p>
                     <div className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-muted">
-                      {r.table_id ? <button className="shrink-0 font-semibold text-emerald-2 underline decoration-dotted underline-offset-2" onClick={() => onPick(r.table_id!)}>Table {r.table_name}</button> : "No table"}
+                      <span className="shrink-0 font-semibold">{r.party_size} guests</span>·
+                      {r.table_id ? <button className="shrink-0 font-semibold text-emerald-2 underline decoration-dotted underline-offset-2" onClick={() => onPick(r.table_id!)}>{r.table_name}</button> : "No table"}
                       <NoteTag notes={r.notes} />
                     </div>
                   </div>
