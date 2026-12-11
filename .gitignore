@@ -15,3 +15,6 @@ server/data/
 *.db-*
 dist/
 .playwright-mcp/
+
+# Chat log with the AI stays local only
+prompts/PROMPTS.md
