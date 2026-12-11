@@ -48,6 +48,10 @@
 **Do:** In the **Service forecast** strip above the room, tap the tallest **red bar** (the peak, e.g. 19:45), or drag the slider.
 > "This is our floor at 7:45 tonight: 11 of 12 tables taken, and here's exactly who sits where. The host sees the rush coming, so they know a walk-in can take M6 now but not the window tables." → click **Back to live**.
 
+### 5c. 3D floor (5 sec, anytime)
+**Do:** Toggle **3D / 2D** above the floor.
+> "The host sees the room the way they walk it: a 3D miniature of the restaurant. Flat plan is one click away."
+
 ### 5a. Unique feature: Guest memory (included in the 2:15 – 2:35 slot if quick, otherwise swap it in for 5b)
 **Do:** **New reservation** → type phone **+91 98200 88888**.
 > "TableFlow remembers guests. The name fills itself in, and it warns me that Rohan has **2 past no-shows**, so I'll call to confirm. Regulars get a gold **VIP** badge, like Priya with 6 visits, so we greet them by name."

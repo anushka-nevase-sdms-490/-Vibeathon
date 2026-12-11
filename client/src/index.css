@@ -75,3 +75,18 @@ body {
   background-size: 2.2cqw 2.2cqw;
 }
 .table-top { background: #ffffff; }
+
+/* ---- 3D diorama floor ---- */
+.diorama-stage {
+  background: radial-gradient(70% 60% at 50% 45%, #ffffff 0%, #eef0f3 70%, #e5e8ec 100%);
+  border-radius: 0.75rem;
+}
+.plan-3d {
+  background: #fbfaf7;
+  border: none;
+  box-shadow: 0 40px 60px -20px rgb(17 24 39 / .35), 0 0 0 1px rgb(17 24 39 / .08);
+}
+.wall {
+  background: linear-gradient(180deg, #e8e4dc, #d9d4ca);
+  border: 1px solid rgb(17 24 39 / .08);
+}

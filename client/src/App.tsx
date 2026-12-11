@@ -20,6 +20,7 @@ export default function App() {
   const [tab, setTab] = useState<"next" | "bookings" | "walkins">("next");
   const [view, setView] = useState<"floor" | "timeline">("floor");
   const [at, setAt] = useState<string | null>(null); // forecast time; null = live
+  const [mode, setMode] = useState<"2d" | "3d">("3d"); // floor camera
   const [booking, setBooking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toasts, setToasts] = useState<ToastMsg[]>([]);
@@ -83,6 +84,14 @@ export default function App() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
+                {view === "floor" && (
+                  <div role="group" aria-label="Camera" className="mr-1 flex rounded-md bg-raised p-0.5">
+                    {(["3d", "2d"] as const).map((m) => (
+                      <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m}
+                        className={`rounded px-2.5 py-1 text-xs font-semibold uppercase transition ${mode === m ? "bg-emerald text-white shadow-sm" : "text-muted hover:text-cream"}`}>{m}</button>
+                    ))}
+                  </div>
+                )}
                 {(["free", "soon", "seated", "cleaning"] as const).map((v) => <Badge key={v} view={v} />)}
               </div>
             </div>
@@ -93,7 +102,7 @@ export default function App() {
                     <div className="relative min-h-0 flex-1">
                       <FloorPlan tables={at ? forecastTables(state.tables, state.reservations, at) : state.tables}
                         suggestions={at ? [] : state.suggestions} selected={at ? null : selected}
-                        onSelect={at ? () => {} : setSelected} now={at ?? state.now} />
+                        onSelect={at ? () => {} : setSelected} now={at ?? state.now} mode={mode} />
                       {at && (
                         <div className="pointer-events-none absolute left-1/2 top-[6%] -translate-x-1/2 rounded-md bg-cream/90 px-3 py-1 text-xs font-semibold text-white shadow">
                           Forecast · {hhmm(at)}

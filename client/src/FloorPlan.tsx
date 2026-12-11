@@ -27,14 +27,30 @@ const RING: Record<View, string> = {
   free: "var(--color-sage)", soon: "var(--color-amber)", seated: "var(--color-terracotta)", cleaning: "var(--color-slate)",
 };
 
-export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected, onSelect, now }: {
-  tables: Table[]; suggestions: Suggestion[]; selected: number | null; onSelect: (id: number) => void; now: string;
+/** 3D "diorama" camera: tilt the room back, turn it, and lift tables off the floor. */
+const CAM = { tilt: 52, turn: -30 };
+// Counter-rotation so labels stand upright and face the viewer in 3D
+const BILLBOARD = `rotateZ(${-CAM.turn}deg) rotateX(${-CAM.tilt}deg)`;
+
+export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected, onSelect, now, mode = "3d" }: {
+  tables: Table[]; suggestions: Suggestion[]; selected: number | null; onSelect: (id: number) => void; now: string; mode?: "2d" | "3d";
 }) {
   const suggested = new Map(suggestions.map((s) => [s.tableId, s]));
+  const d3 = mode === "3d";
   return (
     // Outer box is a size container; the plan takes the largest 1000x600 rectangle that fits in it.
-    <div className="grid h-full w-full place-items-center" style={{ containerType: "size" }}>
-      <div className="plan relative aspect-[1000/600] overflow-hidden rounded-xl" style={{ width: "min(100cqw, 166.667cqh)", containerType: "inline-size" }}>
+    <div className={`grid h-full w-full place-items-center ${d3 ? "diorama-stage overflow-hidden" : ""}`} style={{ containerType: "size", perspective: d3 ? "2400px" : undefined }}>
+      <div className={`plan relative aspect-[1000/600] rounded-xl ${d3 ? "plan-3d" : "overflow-hidden"}`}
+        style={{
+          width: d3 ? "min(78cqw, 118cqh)" : "min(100cqw, 166.667cqh)", containerType: "inline-size",
+          transformStyle: "preserve-3d", transition: "transform .7s cubic-bezier(.2,.8,.2,1)",
+          transform: d3 ? `translateY(-6%) rotateX(${CAM.tilt}deg) rotateZ(${CAM.turn}deg)` : "none",
+        }}>
+        {/* 3D walls: back and left walls stand up out of the floor */}
+        {d3 && <>
+          <div className="wall absolute left-0 right-0 top-0" style={{ height: u(70), transformOrigin: "top", transform: "rotateX(-90deg)" }} aria-hidden />
+          <div className="wall absolute bottom-0 left-0 top-0" style={{ width: u(70), transformOrigin: "left", transform: "rotateY(90deg)" }} aria-hidden />
+        </>}
         {/* ---------- Architecture ---------- */}
         <div className="absolute rounded-[0.8cqw] border border-dashed border-sky-200 bg-sky-50/70" style={{ left: u(18), top: u(18), width: u(190), bottom: u(18) }} aria-hidden />
         <div className="absolute rounded-[0.8cqw] border border-dashed border-line bg-white" style={{ left: u(214), top: u(18), right: u(214), bottom: u(18) }} aria-hidden />
@@ -88,7 +104,12 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
             : t.view === "cleaning" ? "Resetting"
             : `${t.capacity} seats`;
           return (
-            <div key={t.id} className="absolute" style={{ left: `${t.x}%`, top: `${t.y}%` }}>
+            <div key={t.id} className="absolute" style={{ left: `${t.x}%`, top: `${t.y}%`, transformStyle: "preserve-3d" }}>
+              {/* table legs / thickness in 3D: stacked slabs under the top */}
+              {d3 && [3, 7, 11].map((z) => (
+                <span key={z} aria-hidden className="absolute -translate-x-1/2 -translate-y-1/2"
+                  style={{ width: u(w), height: u(h), borderRadius: t.capacity <= 2 ? "9999px" : u(14), background: z === 3 ? "rgb(17 24 39 / .18)" : "#d6d3cc", transform: `translateZ(${u(z)})`, filter: z === 3 ? "blur(3px)" : undefined }} />
+              ))}
               {chairs(t.capacity, w, h).map((c, i) => (
                 <span key={i} aria-hidden className="absolute transition-colors"
                   style={{
@@ -104,15 +125,20 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
               )}
               <button onClick={() => onSelect(t.id)}
                 aria-label={`Table ${t.name}, ${t.capacity} seats, ${s.label}${sug ? `, suggested: ${sug.name}` : ""}`} aria-pressed={isSel}
-                className={`table-top absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center overflow-hidden transition-transform duration-200 hover:scale-[1.06]`}
+                className={`table-top absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center transition-transform duration-300 ${d3 ? "" : "overflow-hidden hover:scale-[1.06]"}`}
                 style={{
                   width: u(w), height: u(h), borderRadius: t.capacity <= 2 ? "9999px" : u(14),
+                  transformStyle: d3 ? "preserve-3d" : undefined,
+                  transform: d3 ? `translateZ(${u(isSel ? 26 : 14)})` : undefined,
                   boxShadow: `0 0 0 ${u(2.5)} ${RING[t.view]}${isSel ? `, 0 0 0 ${u(7)} rgb(15 118 110 / .22)` : ""}, 0 ${u(2)} ${u(6)} rgb(17 24 39 / .10)`,
                   outline: t.view === "cleaning" ? `${u(2)} dashed var(--color-slate)` : undefined, outlineOffset: u(-7),
                 }}>
-                <span className="font-bold leading-none tracking-tight text-cream" style={{ fontSize: fz(16, 13) }}>{t.name}</span>
-                <span className={`mt-[0.3cqw] flex items-center gap-[0.3cqw] whitespace-nowrap font-bold ${over ? "text-terracotta" : s.text}`} style={{ fontSize: fz(9.5, 9) }}>
-                  <s.Icon style={{ width: u(10), height: u(10) }} aria-hidden />{sub}
+                <span className={`flex flex-col items-center ${d3 ? "pointer-events-none rounded-md bg-white/95 px-[0.8cqw] py-[0.3cqw] shadow-md ring-1 ring-black/5" : ""}`}
+                  style={d3 ? { transform: `translateZ(${u(18)}) ${BILLBOARD}`, transformOrigin: "bottom center" } : undefined}>
+                  <span className="font-bold leading-none tracking-tight text-cream" style={{ fontSize: fz(16, 13) }}>{t.name}</span>
+                  <span className={`mt-[0.3cqw] flex items-center gap-[0.3cqw] whitespace-nowrap font-bold ${over ? "text-terracotta" : s.text}`} style={{ fontSize: fz(9.5, 9) }}>
+                    <s.Icon style={{ width: u(10), height: u(10) }} aria-hidden />{sub}
+                  </span>
                 </span>
                 {t.view === "seated" && (
                   <span className="absolute inset-x-0 bottom-0 bg-raised" style={{ height: u(4) }} aria-hidden>
@@ -122,7 +148,9 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
               </button>
               {sug && (
                 <span className="pointer-events-none absolute z-10 whitespace-nowrap rounded-full bg-emerald font-semibold text-white shadow-sm"
-                  style={{ left: 0, transform: "translateX(-50%)", top: u(-h / 2 - 34), fontSize: fz(9.5, 9), padding: `${u(2)} ${u(7)}` }}>
+                  style={d3
+                    ? { left: 0, top: 0, transform: `translate(-50%,-50%) translateZ(${u(70)}) ${BILLBOARD}`, fontSize: fz(9.5, 9), padding: `${u(2)} ${u(7)}` }
+                    : { left: 0, transform: "translateX(-50%)", top: u(-h / 2 - 34), fontSize: fz(9.5, 9), padding: `${u(2)} ${u(7)}` }}>
                   ★ Next: {sug.name.split(" ")[0]}
                 </span>
               )}
