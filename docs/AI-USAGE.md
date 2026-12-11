@@ -1,6 +1,6 @@
 # How AI was used
 
-**Tool:** Claude Code with Claude Opus 5.5 (no Fable). All prompts, with timestamps, are in [prompts/PROMPTS.md](../prompts/PROMPTS.md). The planned stage prompts are in [prompts/MASTER_PROMPT.md](../prompts/MASTER_PROMPT.md).
+**Tool:** Claude Code with Claude Opus 5.5 (no Fable). The planned stage prompts are in [prompts/MASTER_PROMPT.md](../prompts/MASTER_PROMPT.md), and a full rebuild prompt for the whole app is in [prompts/MASTER-PROMPT.md](../prompts/MASTER-PROMPT.md).
 
 ## What AI did, stage by stage
 | Stage | AI did | Tools / skills |

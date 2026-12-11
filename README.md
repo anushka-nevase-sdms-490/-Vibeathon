@@ -75,4 +75,4 @@ flowchart LR
 Guest self-booking page with SMS confirmations, joining tables for big groups, no-show history per phone number, deposits for peak slots, multiple restaurants with staff logins.
 
 ## AI usage
-See [docs/AI-USAGE.md](docs/AI-USAGE.md) and every prompt in [prompts/PROMPTS.md](prompts/PROMPTS.md).
+See [docs/AI-USAGE.md](docs/AI-USAGE.md) and the prompts in [prompts/MASTER_PROMPT.md](prompts/MASTER_PROMPT.md) and [prompts/MASTER-PROMPT.md](prompts/MASTER-PROMPT.md).
