@@ -1,13 +1,70 @@
-# 3-minute demo script
+# TableFlow: 3-minute demo
 
-**Before you start:** `npm run dev`, open http://localhost:5173, click **Reset demo**.
+> **One-line pitch:** *TableFlow turns a busy host stand into one calm screen. It never double-books, and it tells the host who to seat next.*
 
-| Time | Say | Do |
-|---|---|---|
-| 0:00–0:20 | "Friday 8 pm. The host has a paper book, a ringing phone and a queue at the door. Tables get double-booked, others sit empty, and walk-ins are told '15 minutes' as a guess." | Show the app. |
-| 0:20–0:45 | "TableFlow puts the whole floor on one screen. Green is free, gold is booked soon, wine red is seated, grey is being cleaned, and every status also has an icon and label." | Point at the floor and the stats bar. |
-| 0:45–1:25 | "A call comes in: 8 people at 6 pm." | **New reservation** → name, phone, 8, 18:00. The preview says it's **fully booked**: "No double-booking allowed." Click the **19:00** chip. The preview shows "M6 fits 8 exactly". **Confirm**. Show the toast. |
-| 1:25–2:05 | "Here is the helper: **Who's next?** For every free table it picks the best party. Bookings due come first, then walk-ins by wait time and fit. A party of 2 goes to the 2-top, not the 4-top." | Point at the reasons. Click **Seat** on a walk-in. The table turns Seated. |
-| 2:05–2:30 | "Table M1 just left." | Click **M1** → **Party left → clean** → **Mark ready**. M1 lights up with a new "Next" suggestion. |
-| 2:30–2:45 | "Walk-in quotes are honest: they're based on when fitting tables actually free up." | Walk-ins tab → add a party of 6 → toast shows the quote. Try an empty form first to show the checks. |
-| 2:45–3:00 | "And the manager's view: the timeline of the whole day." | Click **Timeline**. "One screen, no double bookings, faster seating. Built in 90 minutes with Claude Code." |
+## Before you start (30 seconds of setup)
+1. `npm run dev` → open **http://localhost:5173** in a full-screen browser (Chrome, F11).
+2. Click **Reset demo evening** (bottom of the green sidebar). The floor now shows a live, made-up evening.
+3. Close other tabs and turn on Do Not Disturb.
+
+---
+
+## The script
+
+### 1. Hook: the problem (0:00 – 0:25)
+> "It's Friday, 8 pm. The phone is ringing, four people are at the door, and the host has a paper book. Tables get **double-booked**, others sit **empty**, and walk-ins are told *'about 15 minutes'*, which is a guess. Every one of those moments costs the restaurant money and a guest."
+
+**Do:** Nothing yet. Let the dashboard sit on screen.
+
+### 2. The solution at a glance (0:25 – 0:50)
+> "This is **TableFlow** at our demo restaurant, Maison Lumière. One screen, live."
+
+**Point at, left to right:**
+- **Occupancy ring and stats:** "How full we are, covers tonight, upcoming bookings, who's waiting."
+- **Dining room:** "This is the real room seen from above. **Filled chairs are guests sitting down.** The bar under seated tables shows how much of their time is used."
+- **Legend:** "Green is free, amber is booked soon, red is seated, grey is being reset. Every status also has an icon and a label, so it never relies on colour alone."
+
+### 3. Wow moment #1: no double-booking (0:50 – 1:30)
+> "A call: a birthday, 8 people, 6 pm."
+
+**Do:** **New reservation** → *Rhea Kapoor*, any phone, **8** guests, **18:00**, notes *Birthday dinner*.
+> "Our only 8-seat table is already taken then. TableFlow **won't let us double-book**, and it doesn't just say no: it offers the nearest free times."
+
+**Do:** Click **19:30** → the preview reads *"M6 fits 8 exactly — no seats wasted."* → **Confirm reservation**.
+> "It picks the **smallest table that fits**, so a couple never takes the 8-top. The clash check runs inside a database transaction, so even two hosts booking at once can't collide."
+
+### 4. Wow moment #2: "Who's next?" (1:30 – 2:15)
+> "Now the bit hosts love. **Who's next?** looks at every free table and picks the best party for it. Bookings due come first, then walk-ins ranked by how long they've waited and how well they fit."
+
+**Do:** Point at a reason line, e.g. *"Waiting 22 min · fits exactly"*. Click **Seat** on **Dev Malhotra**.
+> "One click. The table turns red, the chairs fill, the waitlist shrinks."
+
+**Do:** Click table **M1** on the floor → **Party left → reset table** → **Mark ready**.
+> "When a table frees up, the next best party appears straight away, tagged right on the floor."
+
+### 5. Honest walk-in quotes (2:15 – 2:35)
+**Do:** **Walk-ins** tab → click **Add to waitlist** with empty fields (errors appear under each field) → fill *Kiran*, phone, **6** guests → **Add**.
+> "Inputs are checked in the browser and on the server. And the quote is **real**: it's worked out from when a fitting table actually frees up and who is ahead in the queue."
+
+### 6. Manager view and close (2:35 – 3:00)
+**Do:** Sidebar → **Timeline**.
+> "For the manager: every table across the whole day, with a live *now* line. Gaps and pressure points are visible at a glance."
+
+> "**TableFlow:** no double bookings, the right table every time, honest waits, and one screen for the whole room. Built solo in 90 minutes with Claude Code: planned, built, browser-tested and documented. Thank you."
+
+---
+
+## If a judge asks…
+| Question | Answer |
+|---|---|
+| *How do you stop double-booking?* | The server owns the rule. The overlap check (`start < otherEnd && end > otherStart`) and the insert run in **one SQLite transaction**. The browser can't bypass it. |
+| *How is the table chosen?* | Smallest table with enough seats that's free for the whole 90-minute slot. Ties go to the lowest table number. The reason is shown to the host. |
+| *How does "Who's next?" decide?* | Bookings due within 15 minutes get their own table first. For walk-ins, it scores every free-table/party pair (longer wait = higher, empty seats = lower) and assigns the best pairs first, so a party of 2 gets the 2-top. |
+| *Why no AI model in the app?* | The core is a rules problem that needs exact, explainable answers. AI was used to **build** it (see `docs/AI-USAGE.md`). No API key means the demo can't fail. |
+| *What's next?* | Guest self-booking with SMS confirmation, joining tables for big groups, no-show history by phone number, deposits for peak slots. |
+| *Real data?* | No. All names and numbers are made up, per the rules. |
+
+## Backup plan
+- **Something looks off:** click **Reset demo evening**. You get a fresh evening in one second.
+- **Server not running:** the app shows a clear "Can't load the floor" screen with **Try again**. Restart with `npm run dev`.
+- **No internet:** everything runs locally. Only the Google Fonts need internet, and they fall back to system fonts.
