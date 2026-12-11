@@ -1,0 +1,64 @@
+# TableFlow: host stand for restaurant reservations and seating
+
+**One screen for the host: live floor, bookings, walk-ins, and a "Who's next?" helper that picks the right party for every free table. It never double-books.**
+
+![Floor view](docs/screenshots/01-floor.png)
+
+## The problem
+Restaurants still juggle a paper book, the phone and the host's memory. The result is double bookings, empty tables at peak time, no-shows nobody tracks, and walk-in wait times that are guesses. See [docs/PROBLEM.md](docs/PROBLEM.md).
+
+## Key features
+| | Feature | What it does |
+|---|---|---|
+| 1 | **Smart booking** | Form checks every input. The server picks the **smallest free table that fits** for the whole 90-minute slot and says why. |
+| 2 | **No double-booking** | The overlap check and the insert run in one database transaction. If the slot is full, the host gets the 3 nearest free times as one-click chips. |
+| 3 | **Live floor plan** | Tables show Free / Booked soon / Seated / Cleaning, using colour **plus** an icon and label. Tap a table to seat, clear or reset it. |
+| 4 | **Today's bookings** | In time order, with Seat / No-show / Cancel. Late guests (15+ min) are flagged. |
+| 5 | **Walk-in waitlist** | Gives an honest wait quote based on when fitting tables actually free up and who is ahead. The estimate updates live. |
+| ★ | **Who's next?** | For every free table, suggests the best party to seat: bookings due first, then walk-ins ranked by wait time and seat fit, with a one-line reason. One click seats them. |
+| + | **Timeline** | Each table's bookings across the day, with a "now" line. Gaps and busy periods are visible at a glance. |
+
+| Clash blocked + alternatives | Walk-ins with live quotes | Timeline |
+|---|---|---|
+| ![](docs/screenshots/02-clash-blocked.png) | ![](docs/screenshots/04-walkins.png) | ![](docs/screenshots/05-timeline.png) |
+
+## How to run
+Needs Node 20+.
+```bash
+npm install      # installs root, server and client
+npm run dev      # API on :4000, app on http://localhost:5173
+```
+The database (SQLite) is created and filled with **made-up** demo data on first start. The **Reset demo** button reloads a fresh evening, with times relative to now so the floor always looks live.
+
+## Tech stack
+- **Frontend:** React 19 + Vite + TypeScript + Tailwind CSS v4, lucide icons
+- **Backend:** Node + Express 5 (TypeScript, run with tsx), zod input checks
+- **Data:** SQLite via better-sqlite3 (one file, no setup)
+
+```mermaid
+flowchart LR
+  UI[React host screen] -- REST JSON --> API[Express API]
+  API --> Z[zod input checks]
+  API --> E[Seating engine: best fit, overlap check, wait estimate, who's next]
+  E --> DB[(SQLite)]
+```
+
+## API (short)
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/state` | Everything the screen needs: tables, bookings, waitlist, suggestions, stats |
+| GET | `/api/availability` | Preview which table a party would get, or alternative times |
+| POST | `/api/reservations` | Create a booking (409 + alternatives if full) |
+| PATCH | `/api/reservations/:id` | Seat / no-show / cancel / complete |
+| PATCH | `/api/tables/:id` | Mark cleaning / ready |
+| POST | `/api/waitlist` · `/api/waitlist/:id/seat` | Add walk-in with quote · seat them |
+| POST | `/api/reset` | Reload demo data |
+
+## Demo
+3-minute script: [docs/DEMO.md](docs/DEMO.md)
+
+## What we'd build next
+Guest self-booking page with SMS confirmations, joining tables for big groups, no-show history per phone number, deposits for peak slots, multiple restaurants with staff logins.
+
+## AI usage
+See [docs/AI-USAGE.md](docs/AI-USAGE.md) and every prompt in [prompts/PROMPTS.md](prompts/PROMPTS.md).
