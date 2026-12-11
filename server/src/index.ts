@@ -245,6 +245,7 @@ app.post("/api/autopilot/tick", (_req, res) => {
 });
 
 // ---- AI shift briefing (Groq LLM: openai/gpt-oss-120b), with a built-in fallback so the demo never breaks ----
+const t12 = (hm: string) => { const [h, m] = hm.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 function briefingFacts() {
   const now = nowLocal(), today = now.slice(0, 10);
   const tables = allTables();
@@ -256,9 +257,9 @@ function briefingFacts() {
   for (const r of res) { const k = `${r.start_at.slice(11, 13)}:${Number(r.start_at.slice(14, 16)) < 30 ? "00" : "30"}`; byHalf.set(k, (byHalf.get(k) ?? 0) + r.party_size); }
   const peak = [...byHalf.entries()].sort((a, b) => b[1] - a[1])[0];
   return {
-    time: now.slice(11), seated: tables.filter((t) => t.status === "seated").length, totalTables: tables.length,
-    peak: peak ? { at: peak[0], guests: peak[1] } : null,
-    upcoming: res.slice(0, 14).map((r) => { const g = guestProfile(r.phone); return { name: r.guest_name, at: r.start_at.slice(11), party: r.party_size, table: r.table_name, notes: r.notes || undefined, visits: g.visits, noShows: g.noShows, vip: g.vip, risk: g.risk }; }),
+    time: t12(now.slice(11, 16)), seated: tables.filter((t) => t.status === "seated").length, totalTables: tables.length,
+    peak: peak ? { at: t12(peak[0]), guests: peak[1] } : null,
+    upcoming: res.slice(0, 14).map((r) => { const g = guestProfile(r.phone); return { name: r.guest_name, at: t12(r.start_at.slice(11, 16)), party: r.party_size, table: r.table_name, notes: r.notes || undefined, visits: g.visits, noShows: g.noShows, vip: g.vip, risk: g.risk }; }),
     walkins: waiting.map((w) => ({ name: w.guest_name, party: w.party_size, waitingMin: Math.max(0, diffMin(now, w.added_at)), ...(() => { const g = guestProfile(w.phone); return { vip: g.vip, risk: g.risk }; })() })),
   };
 }
@@ -285,7 +286,7 @@ app.get("/api/ai/briefing", async (_req, res) => {
           model: "openai/gpt-oss-120b", temperature: 0.3, max_tokens: 1200,
           response_format: { type: "json_object" },
           messages: [
-            { role: "system", content: "You are the floor manager AI of a fine-dining restaurant. From the JSON facts, write a pre-shift briefing for the host team. Return JSON {\"points\": string[]} with 4-6 short, specific, actionable points (max 22 words each). Mention names, times and tables. Prioritise: the rush peak, guests with past no-shows (call to confirm), VIPs (greet by name), special notes (allergies, birthdays), long-waiting walk-ins. Only use facts given; never invent." },
+            { role: "system", content: "Write all times in 12-hour format like 6:30 PM. You are the floor manager AI of a fine-dining restaurant. From the JSON facts, write a pre-shift briefing for the host team. Return JSON {\"points\": string[]} with 4-6 short, specific, actionable points (max 22 words each). Mention names, times and tables. Prioritise: the rush peak, guests with past no-shows (call to confirm), VIPs (greet by name), special notes (allergies, birthdays), long-waiting walk-ins. Only use facts given; never invent." },
             { role: "user", content: JSON.stringify(facts) },
           ],
         }),

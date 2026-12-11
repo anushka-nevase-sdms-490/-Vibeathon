@@ -22,7 +22,7 @@ export const Timeline = memo(function Timeline({ tables, reservations, now, onSe
     <div className="overflow-x-auto rounded-xl bg-raised/40 p-3 ring-1 ring-line">
       <div className="min-w-[760px]">
         <div className="relative ml-14 h-6 text-[11px] text-muted">
-          {hours.map((h) => <span key={h} className="absolute -translate-x-1/2" style={{ left: pct(h * 60) }}>{h}:00</span>)}
+          {hours.map((h) => <span key={h} className="absolute -translate-x-1/2" style={{ left: pct(h * 60) }}>{h % 12 || 12} {h < 12 ? "AM" : "PM"}</span>)}
         </div>
         <div className="relative">
           {tables.map((t) => (

@@ -282,7 +282,7 @@ function Sidebar({ view, setView, state, onReset, forecast }: { view: "floor" | 
       </nav>
       <div className="mt-6">{forecast}</div>
       <div className="mt-auto space-y-2 pt-4">
-        <p className="px-2 text-xs text-muted">Service 12:00–23:00 · 90-min seatings</p>
+        <p className="px-2 text-xs text-muted">Service 12 PM – 11 PM · 90-min seatings</p>
         <button onClick={onReset} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted hover:bg-raised hover:text-cream">
           <RotateCcw className="size-4" /> Reset demo evening
         </button>

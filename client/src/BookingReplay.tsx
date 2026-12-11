@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Clapperboard, RotateCcw, Star, AlertTriangle, X } from "lucide-react";
 import type { Table } from "./types";
 import type { Booked } from "./BookingDialog";
+import { t12 } from "./api";
 
 /** After a booking: a short animated "replay" — the guest walks from the entrance to their table. */
 const STEPS = ["Booking confirmed", "Table held", "Guest arrives", "Walked to table", "Seated & enjoying"];
@@ -29,7 +30,7 @@ export function BookingReplay({ info, tables, onClose, onCancel, busy }: {
           <Clapperboard className="mt-0.5 size-5 text-violet-600" />
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-semibold">Booking replay · {info.name}</h2>
-            <p className="text-sm text-muted">{info.party} guests · {info.date} at {info.time} · table <b className="text-cream">{info.table}</b></p>
+            <p className="text-sm text-muted">{info.party} guests · {info.date} at {t12(info.time)} · table <b className="text-cream">{info.table}</b></p>
           </div>
           <button onClick={onClose} aria-label="Close" className="rounded p-1 text-muted hover:text-cream"><X className="size-5" /></button>
         </div>

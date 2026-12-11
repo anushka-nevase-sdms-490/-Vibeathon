@@ -20,5 +20,10 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
   return data as T;
 }
 
-export const hhmm = (s: string) => s.slice(11, 16);
+/** "HH:mm" → Indian 12-hour clock, e.g. "18:30" → "6:30 PM". */
+export const t12 = (hm: string) => {
+  const [h, m] = hm.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
+export const hhmm = (s: string) => t12(s.slice(11, 16));
 export const minsBetween = (a: string, b: string) => Math.round((new Date(a).getTime() - new Date(b).getTime()) / 60000);

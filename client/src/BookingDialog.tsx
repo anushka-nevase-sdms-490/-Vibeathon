@@ -3,7 +3,7 @@ import { AlertTriangle, CalendarPlus, Loader2, Star, Wand2, X } from "lucide-rea
 import type { Guest } from "./types";
 export type Booked = { id: number; table: string; name: string; party: number; time: string; date: string; reason: string; guest: Guest | null };
 import { TablePicker, type PickTable } from "./TablePicker";
-import { api, ApiError, hhmm } from "./api";
+import { api, ApiError, hhmm, t12 } from "./api";
 import { Button, Field, inputCls } from "./ui";
 
 type Preview = { ok: true; table: string; tableId: number; reason: string; tables: PickTable[] } | { ok: false; alternatives: string[]; tables?: PickTable[] } | null;
@@ -69,7 +69,7 @@ export function BookingDialog({ today, onClose, onBooked }: { today: string; onC
     setSaving(true); setFormError("");
     try {
       const r = await api<{ id: number; table: string; reason: string }>("/reservations", { method: "POST", body: { ...f, partySize: n, ...(chosen ? { tableId: chosen } : {}) } });
-      onBooked(`Booked ${f.guestName.trim()} (${n}) at ${f.time} → table ${r.table}. ${r.reason}`,
+      onBooked(`Booked ${f.guestName.trim()} (${n}) at ${t12(f.time)} → table ${r.table}. ${r.reason}`,
         { id: r.id, table: r.table, name: f.guestName.trim(), party: n, time: f.time, date: f.date, reason: r.reason, guest });
     } catch (err) {
       if (err instanceof ApiError) {
@@ -140,7 +140,7 @@ export function BookingDialog({ today, onClose, onBooked }: { today: string; onC
               </div>
             ) : preview && !preview.ok ? (
               <div>
-                <p className="font-semibold text-terracotta">Fully booked for {f.partySize} at {f.time}. No double-booking allowed.</p>
+                <p className="font-semibold text-terracotta">Fully booked for {f.partySize} at {t12(f.time)}. No double-booking allowed.</p>
                 {preview.alternatives.length ? (
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <span className="text-muted">Free instead:</span>
