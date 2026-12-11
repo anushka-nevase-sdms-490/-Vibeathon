@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { CalendarPlus, ChefHat, Loader2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox } from "lucide-react";
+import { CalendarPlus, Loader2, RotateCcw, UserPlus, Wand2, AlertTriangle, Inbox } from "lucide-react";
 import { api, ApiError, hhmm, minsBetween } from "./api";
 import type { Reservation, State, Suggestion, Table } from "./types";
 import { FloorPlan } from "./FloorPlan";
@@ -65,7 +65,7 @@ export default function App() {
               <div role="tablist" aria-label="Floor view" className="flex rounded-lg border border-line bg-panel p-0.5">
                 {(["floor", "timeline"] as const).map((v) => (
                   <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
-                    className={`rounded-md px-3 py-1 font-display text-lg font-bold capitalize ${view === v ? "bg-raised text-cream" : "text-muted hover:text-cream"}`}>{v}</button>
+                    className={`rounded-md px-3 py-1 font-display text-xl font-semibold capitalize tracking-wide ${view === v ? "bg-raised text-cream" : "text-muted hover:text-cream"}`}>{v}</button>
                 ))}
               </div>
               <div className="flex flex-wrap gap-2">{(["free", "soon", "seated", "cleaning"] as const).map((v) => <Badge key={v} view={v} />)}</div>
@@ -79,11 +79,11 @@ export default function App() {
 
         <aside className="space-y-4">
           <NextUp state={state} busy={busy} act={act} onPick={setSelected} />
-          <div className="rounded-2xl border border-line bg-panel">
+          <div className="rounded-lg card">
             <div role="tablist" className="flex border-b border-line">
-              {([["bookings", `Today's bookings (${state.reservations.filter((r) => r.status === "booked").length})`], ["walkins", `Walk-ins (${state.waitlist.length})`]] as const).map(([k, label]) => (
+              {([["bookings", `Bookings (${state.reservations.filter((r) => r.status === "booked").length})`], ["walkins", `Walk-ins (${state.waitlist.length})`]] as const).map(([k, label]) => (
                 <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                  className={`flex-1 px-4 py-3 text-sm font-bold ${tab === k ? "border-b-2 border-saffron text-cream" : "text-muted hover:text-cream"}`}>{label}</button>
+                  className={`flex-1 px-4 py-3 text-xs font-bold uppercase tracking-[0.18em] ${tab === k ? "border-b border-saffron text-saffron" : "text-muted hover:text-cream"}`}>{label}</button>
               ))}
             </div>
             {tab === "bookings" ? <Bookings list={state.reservations} now={state.now} busy={busy} act={act} onPick={setSelected} />
@@ -107,23 +107,31 @@ function Header({ state, onNew, onReset }: { state: State; onNew: () => void; on
     ["Tables in use", `${s.seatedNow}/${s.tables}`], ["Covers today", s.covers], ["Upcoming", s.upcoming], ["No-shows", s.noShows],
   ] as const;
   return (
-    <header className="flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-panel px-5 py-3">
-      <div className="flex items-center gap-2">
-        <ChefHat className="size-8 text-saffron" aria-hidden />
+    <header className="card rounded-lg px-6 py-4">
+      <div className="flex flex-wrap items-center gap-6">
+        <div className="flex items-center gap-3">
+          <div className="grid size-12 place-items-center rounded-full border border-saffron/60 font-display text-2xl font-semibold italic text-saffron shadow-[inset_0_0_12px_rgb(201_166_104/.15)]" aria-hidden>ML</div>
+          <div>
+            <p className="eyebrow">TableFlow · Host stand</p>
+            <h1 className="font-display text-3xl font-semibold leading-tight tracking-wide">Maison Lumière</h1>
+          </div>
+        </div>
+        <div className="hidden h-12 w-px bg-line lg:block" />
         <div>
-          <h1 className="font-display text-2xl font-bold leading-none">TableFlow</h1>
-          <p className="text-xs text-muted">Host stand · {new Date(state.now).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })} · {hhmm(state.now)}</p>
+          <p className="eyebrow">Tonight</p>
+          <p className="font-display text-xl">{new Date(state.now).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} <span className="text-saffron">· {hhmm(state.now)}</span></p>
+        </div>
+        <dl className="flex flex-1 flex-wrap justify-center gap-x-8 gap-y-2">
+          {stats.map(([k, v]) => (
+            <div key={k} className="text-center"><dt className="eyebrow">{k}</dt><dd className="display-num text-3xl leading-none">{v}</dd></div>
+          ))}
+        </dl>
+        <div className="flex gap-2">
+          <Button onClick={onReset} title="Reload the made-up demo evening"><RotateCcw className="size-4" /> Reset demo</Button>
+          <Button variant="primary" onClick={onNew}><CalendarPlus className="size-4" /> New reservation</Button>
         </div>
       </div>
-      <dl className="flex flex-1 flex-wrap justify-center gap-x-6 gap-y-1">
-        {stats.map(([k, v]) => (
-          <div key={k} className="text-center"><dt className="text-[11px] font-bold uppercase tracking-wider text-muted">{k}</dt><dd className="font-display text-xl font-bold">{v}</dd></div>
-        ))}
-      </dl>
-      <div className="flex gap-2">
-        <Button onClick={onReset} title="Reload the made-up demo evening"><RotateCcw className="size-4" /> Reset demo</Button>
-        <Button variant="primary" onClick={onNew}><CalendarPlus className="size-4" /> New booking</Button>
-      </div>
+      <div className="gold-rule mt-4" />
     </header>
   );
 }
@@ -137,8 +145,8 @@ function seatSuggestion(s: Suggestion) {
 function NextUp({ state, busy, act, onPick }: { state: State; busy: boolean; act: Act; onPick: (id: number) => void }) {
   const byId = useMemo(() => new Map(state.tables.map((t) => [t.id, t])), [state.tables]);
   return (
-    <section aria-labelledby="next-title" className="rounded-2xl border border-saffron/40 bg-gradient-to-b from-saffron/10 to-panel p-4">
-      <h2 id="next-title" className="flex items-center gap-2 font-display text-xl font-bold"><Wand2 className="size-5 text-saffron" /> Who's next?</h2>
+    <section aria-labelledby="next-title" className="rounded-lg border border-saffron/40 bg-gradient-to-b from-saffron/[.07] to-panel p-4">
+      <h2 id="next-title" className="flex items-center gap-2 font-display text-2xl font-semibold tracking-wide"><Wand2 className="size-5 text-saffron" /> Who's next?</h2>
       <p className="mb-3 text-xs text-muted">Best party for every free table — bookings first, then walk-ins by wait time and fit.</p>
       {state.suggestions.length === 0 ? (
         <p className="rounded-lg border border-dashed border-line p-3 text-sm text-muted">No one to seat right now. Free tables will light up here when a party fits.</p>
@@ -147,7 +155,7 @@ function NextUp({ state, busy, act, onPick }: { state: State; busy: boolean; act
           {state.suggestions.map((s) => {
             const t = byId.get(s.tableId)!;
             return (
-              <li key={`${s.kind}${s.id}`} className="flex items-center gap-3 rounded-xl border border-line bg-ink/60 p-3">
+              <li key={`${s.kind}${s.id}`} className="flex items-center gap-3 rounded-md border border-line bg-ink/60 p-3">
                 <button onClick={() => onPick(t.id)} className="grid size-11 shrink-0 place-items-center rounded-lg border-2 border-sage/60 bg-sage/10 font-display text-lg font-bold" aria-label={`Show table ${t.name}`}>{t.name}</button>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{s.name} <span className="text-muted">· {s.partySize}p · {s.kind === "reservation" ? "booking" : "walk-in"}</span></p>
@@ -164,14 +172,14 @@ function NextUp({ state, busy, act, onPick }: { state: State; busy: boolean; act
 }
 
 function TableDetail({ table, state, busy, act }: { table: Table | null; state: State; busy: boolean; act: Act }) {
-  if (!table) return <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-muted">Tap a table to see who's there, what's next, and to change its status.</p>;
+  if (!table) return <p className="rounded-lg border border-dashed border-line p-4 text-sm text-muted">Tap a table to see who's there, what's next, and to change its status.</p>;
   const sug = state.suggestions.find((s) => s.tableId === table.id);
   const fitting = state.waitlist.filter((w) => w.party_size <= table.capacity);
   const setStatus = (status: "free" | "cleaning", msg: string) => act(() => api(`/tables/${table.id}`, { method: "PATCH", body: { status } }), msg);
   return (
-    <section aria-label={`Table ${table.name}`} className="rounded-2xl border border-line bg-panel p-4">
+    <section aria-label={`Table ${table.name}`} className="rounded-lg card p-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-display text-2xl font-bold">Table {table.name}</h3>
+        <h3 className="font-display text-3xl font-semibold">Table {table.name}</h3>
         <Badge view={table.view} />
         <span className="text-sm text-muted">{table.capacity} seats · {table.zone}</span>
         <div className="ml-auto flex flex-wrap gap-2">
@@ -181,13 +189,13 @@ function TableDetail({ table, state, busy, act }: { table: Table | null; state: 
         </div>
       </div>
       <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-        <div className="rounded-xl bg-ink/60 p-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-muted">Now</p>
+        <div className="rounded-md bg-ink/60 p-3">
+          <p className="eyebrow">Now</p>
           {table.status === "seated" ? <p><b>{table.seated_name}</b> · {table.seated_size} guests · due out {table.seated_until ? hhmm(table.seated_until) : "—"}</p>
             : <p>{STATUS[table.view].label}</p>}
         </div>
-        <div className="rounded-xl bg-ink/60 p-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-muted">Next booking</p>
+        <div className="rounded-md bg-ink/60 p-3">
+          <p className="eyebrow">Next booking</p>
           {table.nextBooking ? <p><b>{table.nextBooking.guest_name}</b> · {table.nextBooking.party_size} at {hhmm(table.nextBooking.start_at)}</p> : <p className="text-muted">None today</p>}
         </div>
       </div>
@@ -223,9 +231,9 @@ function Bookings({ list, now, busy, act, onPick }: { list: Reservation[]; now: 
           {shown.map((r) => {
             const late = r.status === "booked" ? minsBetween(now, r.start_at) : 0;
             return (
-              <li key={r.id} className={`rounded-xl border p-3 ${late > 15 ? "border-terracotta/60" : "border-line"} bg-ink/50`}>
+              <li key={r.id} className={`rounded-md border p-3 ${late > 15 ? "border-terracotta/60" : "border-line"} bg-ink/50`}>
                 <div className="flex items-center gap-3">
-                  <span className="font-display text-lg font-bold">{hhmm(r.start_at)}</span>
+                  <span className="display-num w-14 text-2xl text-saffron">{hhmm(r.start_at)}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{r.guest_name} <span className="text-muted">· {r.party_size}p</span></p>
                     <p className="truncate text-xs text-muted">
@@ -282,7 +290,7 @@ function Walkins({ state, act, toast, reload }: { state: State; act: Act; toast:
 
   return (
     <div className="space-y-3 p-3">
-      <form onSubmit={add} noValidate className="grid grid-cols-[1fr_1fr_70px] gap-2 rounded-xl border border-line bg-ink/40 p-3">
+      <form onSubmit={add} noValidate className="grid grid-cols-[1fr_1fr_70px] gap-2 rounded-md border border-line bg-ink/40 p-3">
         <Field label="Name" error={errors.guestName}><input className={inputCls(errors.guestName)} value={f.guestName} onChange={(e) => setF({ ...f, guestName: e.target.value })} placeholder="Walk-in name" /></Field>
         <Field label="Phone" error={errors.phone}><input className={inputCls(errors.phone)} inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="+91…" /></Field>
         <Field label="Size" error={errors.partySize}><input type="number" min={1} max={8} className={inputCls(errors.partySize)} value={f.partySize} onChange={(e) => setF({ ...f, partySize: e.target.value })} /></Field>
@@ -295,7 +303,7 @@ function Walkins({ state, act, toast, reload }: { state: State; act: Act; toast:
           {state.waitlist.map((w, i) => {
             const waited = Math.max(0, minsBetween(state.now, w.added_at));
             return (
-              <li key={w.id} className="flex items-center gap-3 rounded-xl border border-line bg-ink/50 p-3">
+              <li key={w.id} className="flex items-center gap-3 rounded-md border border-line bg-ink/50 p-3">
                 <span className="grid size-8 place-items-center rounded-full bg-raised text-sm font-bold">{i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{w.guest_name} <span className="text-muted">· {w.party_size}p</span></p>

@@ -28,7 +28,7 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
 }) {
   const suggested = new Map(suggestions.map((s) => [s.tableId, s]));
   return (
-    <div className="floor-wood relative h-[540px] overflow-hidden rounded-2xl border border-line">
+    <div className="floor-wood relative h-[540px] overflow-hidden rounded-lg border border-line">
       {/* ---- Room features ---- */}
       {/* Window wall */}
       <div className="absolute inset-y-6 left-0 w-2 rounded-r bg-gradient-to-b from-sky-200/10 via-sky-200/30 to-sky-200/10" aria-hidden />
@@ -83,9 +83,9 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
               aria-label={`Table ${t.name}, ${t.capacity} seats, ${s.label}${sug ? `, suggested: ${sug.name}` : ""}`} aria-pressed={isSel}
               style={{ width: w, height: h }}
               className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center overflow-hidden border-2 shadow-[0_6px_16px_rgba(0,0,0,.45)] backdrop-blur-[1px]
-                ${t.capacity <= 2 ? "rounded-full" : "rounded-xl"} ${s.bg} ${s.border} bg-panel/85
+                ${t.capacity <= 2 ? "rounded-full" : "rounded-md"} ${s.bg} ${s.border} bg-panel/85
                 transition-transform duration-150 hover:scale-105 ${isSel ? "ring-2 ring-cream ring-offset-2 ring-offset-ink" : ""} ${sug ? "suggest-pulse" : ""}`}>
-              <span className="font-display text-lg font-bold leading-none">{t.name}</span>
+              <span className="font-display text-xl font-semibold leading-none">{t.name}</span>
               <span className={`mt-0.5 flex items-center gap-0.5 text-[10px] font-semibold ${s.text}`}><s.Icon className="size-3" aria-hidden />{t.capacity <= 2 ? "" : s.label}</span>
               <span className={`text-[10px] ${left !== null && left < 0 ? "font-bold text-terracotta" : "text-muted"}`}>{sub}</span>
               {/* time-used bar for seated tables */}

@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Fraunces", Georgia, serif;
+  --font-display: "Cormorant Garamond", Georgia, serif;
   --font-sans: "Manrope", system-ui, sans-serif;
-  --color-ink: #15120e;
-  --color-panel: #1f1a15;
-  --color-raised: #2a241d;
-  --color-line: #3a3229;
-  --color-cream: #f3ece0;
-  --color-muted: #b4a893;
-  --color-saffron: #e9a23b;
-  --color-sage: #84b88a;
-  --color-terracotta: #dd7b52;
-  --color-slate: #8f96a3;
+  --color-ink: #0d0b09;
+  --color-panel: #15120f;
+  --color-raised: #1f1a15;
+  --color-line: #2f2820;
+  --color-cream: #f2ead9;
+  --color-muted: #a69a85;
+  --color-saffron: #c9a668;
+  --color-sage: #8fb08a;
+  --color-terracotta: #b8505c;
+  --color-slate: #7f8794;
 }
 
 html, body, #root { height: 100%; }
@@ -22,7 +22,7 @@ body { @apply bg-ink text-cream font-sans antialiased; font-variant-numeric: tab
   background-image: radial-gradient(circle at 1px 1px, rgb(243 236 224 / 0.07) 1px, transparent 0);
   background-size: 22px 22px;
 }
-@keyframes pulse-ring { 0%,100% { box-shadow: 0 0 0 0 rgb(233 162 59 / .55); } 50% { box-shadow: 0 0 0 8px rgb(233 162 59 / 0); } }
+@keyframes pulse-ring { 0%,100% { box-shadow: 0 0 0 0 rgb(201 166 104 / .5); } 50% { box-shadow: 0 0 0 9px rgb(201 166 104 / 0); } }
 .suggest-pulse { animation: pulse-ring 2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .suggest-pulse { animation: none; } }
 
@@ -32,7 +32,7 @@ body { @apply bg-ink text-cream font-sans antialiased; font-variant-numeric: tab
   background-image:
     repeating-linear-gradient(90deg, rgb(0 0 0 / .28) 0 1px, transparent 1px 72px),
     repeating-linear-gradient(0deg, rgb(255 255 255 / .018) 0 2px, transparent 2px 9px),
-    linear-gradient(180deg, rgb(233 162 59 / .05), transparent 40%);
+    linear-gradient(180deg, rgb(201 166 104 / .06), transparent 45%);
 }
 /* Patio: stone tiles */
 .floor-patio {
@@ -42,3 +42,22 @@ body { @apply bg-ink text-cream font-sans antialiased; font-variant-numeric: tab
     linear-gradient(90deg, rgb(255 255 255 / .04) 1px, transparent 1px);
   background-size: 36px 36px;
 }
+
+/* Fine-dining touches */
+body {
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgb(201 166 104 / .07), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgb(184 80 92 / .05), transparent 60%),
+    var(--color-ink);
+  background-attachment: fixed;
+}
+.card {
+  background: linear-gradient(180deg, rgb(255 255 255 / .022), transparent 120px), var(--color-panel);
+  border: 1px solid var(--color-line);
+  box-shadow: inset 0 1px 0 rgb(201 166 104 / .10), 0 18px 40px -24px rgb(0 0 0 / .8);
+}
+.eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--color-muted); }
+.gold-rule { height: 1px; background: linear-gradient(90deg, transparent, rgb(201 166 104 / .55), transparent); }
+.display-num { font-family: var(--font-display); font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+/* Serif display font: use lining numerals so "W1" never reads as "Wı" */
+.font-display, .display-num { font-variant-numeric: lining-nums tabular-nums; }

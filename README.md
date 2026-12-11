@@ -1,5 +1,7 @@
 # TableFlow: host stand for restaurant reservations and seating
 
+*Demo restaurant: "Maison Lumière" (made up)*
+
 **One screen for the host: live floor, bookings, walk-ins, and a "Who's next?" helper that picks the right party for every free table. It never double-books.**
 
 ![Floor view](docs/screenshots/01-floor.png)

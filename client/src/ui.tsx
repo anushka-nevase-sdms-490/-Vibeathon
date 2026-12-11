@@ -12,7 +12,7 @@ export const STATUS: Record<View, { label: string; text: string; bg: string; bor
 export function Badge({ view }: { view: View }) {
   const s = STATUS[view];
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${s.text} ${s.bg}`}>
+    <span className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${s.text} ${s.bg}`}>
       <s.Icon className="size-3.5" aria-hidden /> {s.label}
     </span>
   );
@@ -21,13 +21,13 @@ export function Badge({ view }: { view: View }) {
 type BtnProps = { children: ReactNode; onClick?: () => void; variant?: "primary" | "ghost" | "danger"; type?: "button" | "submit"; disabled?: boolean; className?: string; title?: string };
 export function Button({ children, onClick, variant = "ghost", type = "button", disabled, className = "", title }: BtnProps) {
   const v = {
-    primary: "bg-saffron text-ink hover:bg-saffron/90 font-bold",
-    ghost: "bg-raised text-cream hover:bg-line border border-line",
+    primary: "bg-gradient-to-b from-[#d8b878] to-[#b8955a] text-ink hover:brightness-110 font-bold shadow-[0_4px_14px_-6px_rgb(201_166_104/.7)]",
+    ghost: "bg-transparent text-cream hover:bg-raised border border-line hover:border-saffron/40",
     danger: "bg-transparent text-terracotta hover:bg-terracotta/10 border border-terracotta/40",
   }[variant];
   return (
     <button type={type} onClick={onClick} disabled={disabled} title={title}
-      className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${v} ${className}`}>
+      className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md px-3.5 text-[13px] font-semibold tracking-wide transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${v} ${className}`}>
       {children}
     </button>
   );
@@ -58,7 +58,7 @@ export function Toasts({ items, dismiss }: { items: ToastMsg[]; dismiss: (id: nu
 function ToastItem({ t, dismiss }: { t: ToastMsg; dismiss: (id: number) => void }) {
   useEffect(() => { const h = setTimeout(() => dismiss(t.id), 5000); return () => clearTimeout(h); }, [t.id, dismiss]);
   return (
-    <div className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm shadow-2xl ${t.kind === "ok" ? "border-sage/50 bg-panel" : "border-terracotta/60 bg-panel"}`}>
+    <div className={`flex items-start gap-2 rounded-md border px-4 py-3 text-sm shadow-2xl ${t.kind === "ok" ? "border-sage/50 bg-panel" : "border-terracotta/60 bg-panel"}`}>
       <span className={`mt-0.5 size-2 shrink-0 rounded-full ${t.kind === "ok" ? "bg-sage" : "bg-terracotta"}`} />
       <p className="flex-1">{t.text}</p>
       <button onClick={() => dismiss(t.id)} aria-label="Dismiss" className="text-muted hover:text-cream"><X className="size-4" /></button>

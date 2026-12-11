@@ -63,10 +63,10 @@ export function BookingDialog({ today, onClose, onBooked }: { today: string; onC
 
   return (
     <dialog ref={dlg} onClose={onClose} aria-labelledby="bk-title"
-      className="m-auto w-[min(560px,calc(100vw-2rem))] rounded-2xl border border-line bg-panel p-0 text-cream backdrop:bg-black/70">
+      className="m-auto w-[min(560px,calc(100vw-2rem))] rounded-lg card p-0 text-cream backdrop:bg-black/70">
       <form onSubmit={submit} noValidate className="space-y-4 p-6">
         <div className="flex items-center justify-between">
-          <h2 id="bk-title" className="flex items-center gap-2 font-display text-2xl font-bold"><CalendarPlus className="size-6 text-saffron" /> New booking</h2>
+          <h2 id="bk-title" className="flex items-center gap-2 font-display text-3xl font-semibold"><CalendarPlus className="size-6 text-saffron" /> New reservation</h2>
           <button type="button" onClick={() => dlg.current?.close()} aria-label="Close" className="rounded p-1 text-muted hover:text-cream"><X /></button>
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -93,7 +93,7 @@ export function BookingDialog({ today, onClose, onBooked }: { today: string; onC
         </Field>
 
         {/* Live table preview */}
-        <div className="min-h-16 rounded-xl border border-line bg-ink/60 p-3 text-sm" aria-live="polite">
+        <div className="min-h-16 rounded-md border border-line bg-ink/60 p-3 text-sm" aria-live="polite">
           {checking ? <span className="flex items-center gap-2 text-muted"><Loader2 className="size-4 animate-spin" /> Checking tables…</span>
             : preview?.ok ? (
               <p className="flex gap-2"><Wand2 className="mt-0.5 size-4 shrink-0 text-saffron" /><span><b className="text-saffron">Table {preview.table}</b> — {preview.reason}</span></p>

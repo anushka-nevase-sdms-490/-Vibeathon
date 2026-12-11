@@ -19,7 +19,7 @@ export const Timeline = memo(function Timeline({ tables, reservations, now, onSe
   const nowM = toMin(now);
   const hours = Array.from({ length: 12 }, (_, i) => 12 + i);
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-panel p-3">
+    <div className="overflow-x-auto rounded-lg card p-3">
       <div className="min-w-[760px]">
         <div className="relative ml-14 h-6 text-[11px] text-muted">
           {hours.map((h) => <span key={h} className="absolute -translate-x-1/2" style={{ left: pct(h * 60) }}>{h}:00</span>)}
@@ -27,7 +27,7 @@ export const Timeline = memo(function Timeline({ tables, reservations, now, onSe
         <div className="relative">
           {tables.map((t) => (
             <div key={t.id} className="flex h-9 items-center border-t border-line/60">
-              <button onClick={() => onSelect(t.id)} className="w-14 shrink-0 text-left font-display font-bold hover:text-saffron">
+              <button onClick={() => onSelect(t.id)} className="w-14 shrink-0 text-left font-display text-lg font-semibold hover:text-saffron">
                 {t.name}<span className="ml-1 font-sans text-[10px] font-normal text-muted">{t.capacity}</span>
               </button>
               <div className="relative h-7 flex-1">
