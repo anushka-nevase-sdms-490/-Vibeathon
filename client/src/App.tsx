@@ -284,6 +284,9 @@ function Sidebar({ view, setView, state, onReset, forecast }: { view: "floor" | 
         ))}
       </nav>
       <div className="mt-6">{forecast}</div>
+      <a href="/book" target="_blank" rel="noreferrer" className="mt-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100">
+        <Sparkles className="size-4" /> Guest booking page ↗
+      </a>
       <div className="mt-auto space-y-2 pt-4">
         <p className="px-2 text-xs text-muted">Service 12 PM – 11 PM · 90-min seatings</p>
         <button onClick={onReset} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted hover:bg-raised hover:text-cream">

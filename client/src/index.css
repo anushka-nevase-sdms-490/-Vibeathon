@@ -90,3 +90,34 @@ body {
   background: linear-gradient(180deg, #e8e4dc, #d9d4ca);
   border: 1px solid rgb(17 24 39 / .08);
 }
+
+/* ---- Guest booking page (/book): warm marigold night ---- */
+.guest-page {
+  background:
+    radial-gradient(60% 50% at 15% 20%, rgb(245 184 61 / .18), transparent 70%),
+    radial-gradient(50% 45% at 90% 90%, rgb(232 137 43 / .16), transparent 70%),
+    linear-gradient(160deg, #2a1810 0%, #160d0a 60%, #0f0907 100%);
+}
+.guest-page .font-serif { font-family: "Playfair Display", Georgia, serif; font-variant-numeric: lining-nums; }
+.marigold-bloom {
+  position: absolute; left: -60px; top: -70px; width: 220px; height: 220px; pointer-events: none; opacity: .35;
+  background: repeating-conic-gradient(from 0deg, #f5b83d 0deg 10deg, transparent 10deg 20deg);
+  -webkit-mask: radial-gradient(circle, #000 0 30%, transparent 31% 38%, #000 39% 62%, transparent 63%);
+  mask: radial-gradient(circle, #000 0 30%, transparent 31% 38%, #000 39% 62%, transparent 63%);
+  border-radius: 9999px; animation: bloom-spin 60s linear infinite;
+}
+@keyframes bloom-spin { to { transform: rotate(360deg); } }
+.guest-input {
+  border-radius: 0.9rem; border: 1px solid rgb(245 184 61 / .25); background: rgb(255 255 255 / .04);
+  padding: .75rem .9rem; font-size: .9rem; color: #fbf3e4; outline: none;
+}
+.guest-input::placeholder { color: rgb(233 220 197 / .45); }
+.guest-input:focus { border-color: #f5b83d; box-shadow: 0 0 0 3px rgb(245 184 61 / .2); }
+.ticket {
+  position: relative; border-radius: 1rem; padding: 1rem 1.1rem;
+  background: linear-gradient(135deg, #fbe9c4, #f5d48f);
+  box-shadow: 0 20px 40px -12px rgb(0 0 0 / .5);
+  -webkit-mask: radial-gradient(circle 10px at 0 62%, transparent 98%, #000) , radial-gradient(circle 10px at 100% 62%, transparent 98%, #000);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+@media (prefers-reduced-motion: reduce) { .marigold-bloom { animation: none; } }
