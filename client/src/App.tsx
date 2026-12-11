@@ -103,7 +103,7 @@ export default function App() {
         forecast={<Forecast compact tables={state.tables} reservations={state.reservations} now={state.now} at={at} setAt={(v) => { setAt(v); setSelected(null); if (v) setView("floor"); }} />} />
 
       <main className="flex min-w-0 flex-1 flex-col gap-4 p-4 lg:min-h-0 lg:p-5">
-        <TopBar state={state} onNew={() => setBooking(true)} onReset={reset} auto={auto} setAuto={(v) => { setAuto(v); if (v) setTab("auto"); }} onBrief={getBrief} />
+        <TopBar state={state} onNew={() => setBooking(true)} onReset={reset} />
         {loadError && <p role="alert" className="rounded-xl border border-terracotta/40 bg-terracotta/10 px-4 py-2 text-sm font-semibold text-terracotta">Connection lost — showing the last known floor. {loadError}</p>}
         <Kpis state={state} />
         {brief && <BriefCard brief={brief} onClose={() => setBrief(null)} onRefresh={getBrief} />}
@@ -291,7 +291,7 @@ function Sidebar({ view, setView, state, onReset, forecast }: { view: "floor" | 
   );
 }
 
-function TopBar({ state, onNew, onReset, auto, setAuto, onBrief }: { state: State; onNew: () => void; onReset: () => void; auto: boolean; setAuto: (v: boolean) => void; onBrief: () => void }) {
+function TopBar({ state, onNew, onReset }: { state: State; onNew: () => void; onReset: () => void }) {
   return (
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
       <div>
@@ -304,14 +304,6 @@ function TopBar({ state, onNew, onReset, auto, setAuto, onBrief }: { state: Stat
           <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-sage opacity-60" /><span className="relative inline-flex size-2 rounded-full bg-sage" /></span>
           Live · {hhmm(state.now)}
         </span>
-        <button onClick={onBrief} className="flex items-center gap-2 rounded-md border border-violet-200 bg-white px-3 py-1.5 text-sm font-semibold text-violet-700 shadow-sm hover:bg-violet-50">
-          <Sparkles className="size-4" /> AI briefing
-        </button>
-        <button role="switch" aria-checked={auto} onClick={() => setAuto(!auto)}
-          className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-semibold transition ${auto ? "border-violet-300 bg-violet-600 text-white shadow-md shadow-violet-600/30" : "border-line bg-panel text-cream hover:bg-raised"}`}>
-          <Bot className={`size-4 ${auto ? "animate-pulse" : "text-violet-600"}`} /> Autopilot {auto ? "ON" : "OFF"}
-          <span className={`relative h-4 w-7 rounded-full transition ${auto ? "bg-white/30" : "bg-gray-300"}`}><span className={`absolute top-0.5 size-3 rounded-full bg-white shadow transition-all ${auto ? "left-3.5" : "left-0.5"}`} /></span>
-        </button>
         <Button onClick={onReset} className="lg:hidden"><RotateCcw className="size-4" /> Reset</Button>
         <Button variant="primary" onClick={onNew}><CalendarPlus className="size-4" /> New reservation</Button>
       </div>

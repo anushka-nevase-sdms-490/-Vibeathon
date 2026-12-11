@@ -49,7 +49,7 @@
 > "This is our floor at 7:45 tonight: 11 of 12 tables taken, and here's exactly who sits where. The host sees the rush coming, so they know a walk-in can take M6 now but not the window tables." → click **Back to live**.
 
 ### 5d. Autopilot — no human decisions (20 sec, strong close)
-**Do:** Click **Autopilot OFF → ON** (top right). Watch the floor and the **AI log** tab.
+**Do:** Open the **AI log** tab (right panel) → **Turn on Autopilot**. Watch the floor and the log.
 > "Now nobody touches anything. Autopilot seats the bookings that have arrived, gives every free table to the best walk-in, holds tables for bookings coming soon and releases no-shows — using guest memory: a guest with past no-shows gets only 10 minutes' grace, a VIP gets 25. And every decision has a 'Why', so the manager can trust it."
 
 ### 5c. 3D floor (5 sec, anytime)
