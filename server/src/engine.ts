@@ -88,11 +88,11 @@ export type Suggestion = {
 export function suggestions(): Suggestion[] {
   const now = nowLocal();
   const out: Suggestion[] = [];
-  const taken = new Set<string>();
   const waiting = db.prepare("SELECT * FROM waitlist WHERE status = 'waiting' ORDER BY added_at").all() as WaitRow[];
   const dueRes = (db.prepare("SELECT * FROM reservations WHERE status = 'booked' AND table_id IS NOT NULL").all() as ReservationRow[])
     .filter((r) => { const d = diffMin(r.start_at, now); return d <= 15 && d >= -20; });
 
+  const candidates: TableRow[] = [];
   for (const t of allTables().filter((t) => t.status === "free")) {
     const booked = dueRes.find((r) => r.table_id === t.id);
     if (booked) {
@@ -101,27 +101,31 @@ export function suggestions(): Suggestion[] {
         tableId: t.id, kind: "reservation", id: booked.id, name: booked.guest_name, partySize: booked.party_size,
         reason: d >= 0 ? `Booking due in ${d} min — this is their table.` : `Booking ${-d} min late — guest may be at the door.`,
       });
-      taken.add(`r${booked.id}`);
       continue;
     }
-    // Walk-ins: must fit, and table must be free for a full slot from now.
+    candidates.push(t);
+  }
+  // Walk-ins: score every (free table, waiting party) pair, then assign best pairs first
+  // so a party of 2 lands on the 2-top, not the 4-top. Table must be free for a full slot.
+  const pairs: { t: (typeof candidates)[number]; w: WaitRow; score: number; waited: number }[] = [];
+  for (const t of candidates) {
     if (!tableFreeFor(t, now, addMin(now, SLOT_MIN))) continue;
-    let best: { w: WaitRow; score: number; waited: number } | null = null;
     for (const w of waiting) {
-      if (w.party_size > t.capacity || taken.has(`w${w.id}`)) continue;
+      if (w.party_size > t.capacity) continue;
       const waited = Math.max(0, diffMin(now, w.added_at));
-      const waste = t.capacity - w.party_size;
-      const score = waited * 2 - waste * 12;
-      if (!best || score > best.score) best = { w, score, waited };
+      pairs.push({ t, w, waited, score: waited * 2 - (t.capacity - w.party_size) * 12 });
     }
-    if (best) {
-      const waste = t.capacity - best.w.party_size;
-      taken.add(`w${best.w.id}`);
-      out.push({
-        tableId: t.id, kind: "walkin", id: best.w.id, name: best.w.guest_name, partySize: best.w.party_size,
-        reason: `Waiting ${best.waited} min · ${waste === 0 ? "fits exactly" : `${waste} spare seat${waste > 1 ? "s" : ""}`} · free for the next ${SLOT_MIN} min.`,
-      });
-    }
+  }
+  pairs.sort((a, b) => b.score - a.score);
+  const usedT = new Set<number>(), usedW = new Set<number>();
+  for (const p of pairs) {
+    if (usedT.has(p.t.id) || usedW.has(p.w.id)) continue;
+    usedT.add(p.t.id); usedW.add(p.w.id);
+    const waste = p.t.capacity - p.w.party_size;
+    out.push({
+      tableId: p.t.id, kind: "walkin", id: p.w.id, name: p.w.guest_name, partySize: p.w.party_size,
+      reason: `Waiting ${p.waited} min · ${waste === 0 ? "fits exactly" : `${waste} spare seat${waste > 1 ? "s" : ""}`} · free for the next ${SLOT_MIN} min.`,
+    });
   }
   return out;
 }

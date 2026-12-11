@@ -76,10 +76,10 @@ export function BookingDialog({ today, onClose, onBooked }: { today: string; onC
           <Field label="Phone" error={errors.phone}>
             <input className={inputCls(errors.phone)} value={f.phone} onChange={set("phone")} inputMode="tel" placeholder="+91 98200 00000" />
           </Field>
-          <Field label="Party size" error={errors.partySize}>
-            <input type="number" min={1} max={8} className={inputCls(errors.partySize)} value={f.partySize} onChange={set("partySize")} />
-          </Field>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="col-span-2 grid grid-cols-[100px_1fr_1fr] gap-3">
+            <Field label="Party size" error={errors.partySize}>
+              <input type="number" min={1} max={8} className={inputCls(errors.partySize)} value={f.partySize} onChange={set("partySize")} />
+            </Field>
             <Field label="Date" error={errors.date}>
               <input type="date" min={today} className={inputCls(errors.date)} value={f.date} onChange={set("date")} />
             </Field>
