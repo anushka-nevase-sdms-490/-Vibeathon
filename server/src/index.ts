@@ -2,7 +2,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import cors from "cors";
 import { z } from "zod";
 import { db, type ReservationRow, type TableRow, type WaitRow } from "./db.js";
-import { alternatives, estimateWait, guestProfile, pickTable, suggestions, tableFreeFor, viewStatus } from "./engine.js";
+import { allTables, alternatives, estimateWait, guestProfile, pickTable, suggestions, tableFreeFor, viewStatus } from "./engine.js";
 import { addMin, nowLocal, todayLocal, LAST_SEATING, SERVICE_OPEN, SLOT_MIN } from "./time.js";
 import { seed } from "./seed.js";
 
@@ -77,7 +77,16 @@ app.get("/api/availability", (req, res) => {
   const q = parse(z.object({ partySize: party, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.string().regex(/^\d{2}:\d{2}$/) }), req.query);
   const start = `${q.date}T${q.time}`;
   const pick = pickTable(q.partySize, start);
-  res.json(pick ? { ok: true, table: pick.table.name, reason: pick.reason } : { ok: false, alternatives: alternatives(q.partySize, start) });
+  const end = addMin(start, SLOT_MIN);
+  // Every table with whether the host may pick it for this slot (for the floor-plan picker)
+  const tables = allTables().map((t) => {
+    const fits = t.capacity >= q.partySize;
+    const free = fits && tableFreeFor(t, start, end);
+    return { id: t.id, name: t.name, capacity: t.capacity, zone: t.zone, x: t.x, y: t.y, ok: free, why: !fits ? `Only ${t.capacity} seats` : !free ? "Taken at that time" : "" };
+  });
+  res.json(pick
+    ? { ok: true, table: pick.table.name, tableId: pick.table.id, reason: pick.reason, tables }
+    : { ok: false, alternatives: alternatives(q.partySize, start), tables });
 });
 
 // ---- Create a booking: validation + best-fit table, all in one transaction ----
@@ -86,11 +95,19 @@ const bookingSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
   time: z.string().regex(/^\d{2}:\d{2}$/, "Pick a time"),
   notes: z.string().trim().max(200, "Notes are too long").optional().default(""),
+  tableId: z.coerce.number().int().positive().optional(),
 });
 
 const createBooking = db.transaction((b: z.infer<typeof bookingSchema>) => {
   const start = `${b.date}T${b.time}`;
-  const pick = pickTable(b.partySize, start);
+  let pick: { table: TableRow; reason: string } | null;
+  if (b.tableId) {
+    // Host chose a table on the floor plan: re-check it inside the same transaction
+    const t = getTable(b.tableId);
+    if (t.capacity < b.partySize) throw new HttpError(409, `${t.name} only seats ${t.capacity}.`);
+    if (!tableFreeFor(t, start, addMin(start, SLOT_MIN))) throw new HttpError(409, `${t.name} is already taken at that time.`);
+    pick = { table: t, reason: `${t.name} (${t.zone}) chosen by the host on the floor plan.` };
+  } else pick = pickTable(b.partySize, start);
   if (!pick) throw new HttpError(409, "No table free for that party at that time.", { alternatives: alternatives(b.partySize, start) });
   const info = db.prepare(
     "INSERT INTO reservations (guest_name, phone, party_size, start_at, duration_min, table_id, status, notes, created_at) VALUES (?,?,?,?,?,?,'booked',?,?)",

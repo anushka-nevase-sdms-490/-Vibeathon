@@ -30,7 +30,7 @@
 **Do:** **New reservation** → *Rhea Kapoor*, any phone, **8** guests, **18:00**, notes *Birthday dinner*.
 > "Our only 8-seat table is already taken then. TableFlow **won't let us double-book**, and it doesn't just say no: it offers the nearest free times."
 
-**Do:** Click **19:30** → the preview reads *"M6 fits 8 exactly — no seats wasted."* → **Confirm reservation**.
+**Do:** Click **19:30** → the mini floor plan on the right lights up: **★ Best** table, green free tables, grey taken ones. (Optional: click another green table to choose it yourself, then **Use best** to go back.) The preview reads *"M6 fits 8 exactly — no seats wasted."* → **Confirm reservation**.
 > "It picks the **smallest table that fits**, so a couple never takes the 8-top. The clash check runs inside a database transaction, so even two hosts booking at once can't collide."
 
 ### 4. Wow moment #2: "Who's next?" (1:30 – 2:15)

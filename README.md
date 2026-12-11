@@ -13,6 +13,7 @@ Restaurants still juggle a paper book, the phone and the host's memory. The resu
 | | Feature | What it does |
 |---|---|---|
 | 1 | **Smart booking** | Form checks every input. The server picks the **smallest free table that fits** for the whole 90-minute slot and says why. |
+| 1b | **Pick a table on the floor plan** | The New reservation form shows a mini floor plan for the chosen time: ★ Best table, green = free, grey = taken or too small (hover says why). Click to choose; the server re-checks the choice. |
 | 2 | **No double-booking** | The overlap check and the insert run in one database transaction. If the slot is full, the host gets the 3 nearest free times as one-click chips. |
 | 3 | **Live floor plan** | Tables show Free / Booked soon / Seated / Cleaning, using colour **plus** an icon and label. Tap a table to seat, clear or reset it. |
 | 4 | **Today's bookings** | In time order, with Seat / No-show / Cancel. Late guests (15+ min) are flagged. |
@@ -26,9 +27,9 @@ Restaurants still juggle a paper book, the phone and the host's memory. The resu
 |---|---|---|
 | ![](docs/screenshots/06-forecast.png) | ![](docs/screenshots/07-guest-memory.png) | ![](docs/screenshots/02-clash-blocked.png) |
 
-| Table details | Walk-ins with live quotes | Timeline |
+| Pick a table on the floor plan | Walk-ins with live quotes | Timeline |
 |---|---|---|
-| ![](docs/screenshots/03-table-detail.png) | ![](docs/screenshots/04-walkins.png) | ![](docs/screenshots/05-timeline.png) |
+| ![](docs/screenshots/08-table-picker.png) | ![](docs/screenshots/04-walkins.png) | ![](docs/screenshots/05-timeline.png) |
 
 ## How to run
 Needs Node 20+.

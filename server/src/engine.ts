@@ -3,7 +3,7 @@ import { addMin, diffMin, nowLocal, toLocal, SLOT_MIN, LAST_SEATING, SERVICE_OPE
 
 const CLEAN_MIN = 10;
 
-const allTables = () => db.prepare("SELECT * FROM tables ORDER BY id").all() as TableRow[];
+export const allTables = () => db.prepare("SELECT * FROM tables ORDER BY id").all() as TableRow[];
 const liveResForTable = (tableId: number) =>
   db.prepare("SELECT * FROM reservations WHERE table_id = ? AND status IN ('booked','seated')")
     .all(tableId) as ReservationRow[];
