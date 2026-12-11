@@ -29,7 +29,7 @@ export function BookingReplay({ info, tables, onClose, onCancel, busy }: {
         <div className="flex items-start gap-3">
           <Clapperboard className="mt-0.5 size-5 text-violet-600" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald">Maison Lumière</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald">Marigold Lounge</p>
             <h2 className="text-lg font-semibold">Booking replay · {info.name}</h2>
             <p className="text-sm text-muted">{info.party} guests · {info.date} at {t12(info.time)} · table <b className="text-cream">{info.table}</b></p>
           </div>

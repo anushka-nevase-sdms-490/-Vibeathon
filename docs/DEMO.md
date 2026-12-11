@@ -17,7 +17,7 @@
 **Do:** Nothing yet. Let the dashboard sit on screen.
 
 ### 2. The solution at a glance (0:25 – 0:50)
-> "This is **TableFlow** at our demo restaurant, Maison Lumière. One screen, live."
+> "This is **TableFlow** at our demo restaurant, Marigold Lounge. One screen, live."
 
 **Point at, left to right:**
 - **Occupancy ring and stats:** "How full we are, covers tonight, upcoming bookings, who's waiting."

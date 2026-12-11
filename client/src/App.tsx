@@ -270,7 +270,7 @@ function Sidebar({ view, setView, state, onReset, forecast }: { view: "floor" | 
         <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald text-sm font-bold text-white" aria-hidden>TF</div>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold leading-tight">TableFlow</p>
-          <p className="truncate text-xs text-muted">Maison Lumière</p>
+          <p className="truncate text-xs text-muted">Marigold Lounge · Koregaon Park</p>
         </div>
       </div>
       <nav aria-label="Views" className="mt-7 space-y-0.5">
@@ -298,7 +298,7 @@ function TopBar({ state, onNew, onReset }: { state: State; onNew: () => void; on
   return (
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-3">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald">Maison Lumière · Fine Dining · Mumbai</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald">Marigold Lounge · Koregaon Park, Pune</p>
         <h1 className="text-xl font-semibold tracking-tight">Tonight's service</h1>
         <p className="text-sm text-muted">{new Date(state.now).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>
       </div>
