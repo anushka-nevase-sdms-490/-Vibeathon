@@ -30,7 +30,7 @@ Restaurants still juggle a paper book, the phone and the host's memory. The resu
 
 | Live 3D restaurant | Pick a table on the floor plan | Timeline |
 |---|---|---|
-| ![](docs/screenshots/09-3d-floor.png) | ![](docs/screenshots/08-table-picker.png) | ![](docs/screenshots/04-walkins.png) | ![](docs/screenshots/05-timeline.png) |
+| ![](docs/screenshots/09-3d-floor.png) | ![](docs/screenshots/08-table-picker.png) | ![](docs/screenshots/05-timeline.png) |
 
 ## How to run
 Needs Node 20+.
