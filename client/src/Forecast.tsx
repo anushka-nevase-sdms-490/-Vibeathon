@@ -47,7 +47,7 @@ export const Forecast = memo(function Forecast({ tables, reservations, now, at, 
   const total = tables.length;
 
   return (
-    <div className="mb-3 rounded-xl border border-line bg-raised/50 px-3 py-2">
+    <div className="mb-2 shrink-0 rounded-xl border border-line bg-raised/50 px-3 py-1.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-2">
           <TrendingUp className="size-4" aria-hidden /> Service forecast
@@ -64,7 +64,7 @@ export const Forecast = memo(function Forecast({ tables, reservations, now, at, 
         )}
       </div>
       {/* Occupancy bars = a mini heat-map of the evening; tap to jump there */}
-      <div className="mt-2 flex h-9 items-end gap-[2px]" role="group" aria-label="Tables in use through the evening">
+      <div className="mt-1.5 flex h-7 items-end gap-[2px]" role="group" aria-label="Tables in use through the evening">
         {slots.map((s, i) => {
           const p = s.used / Math.max(1, total);
           const color = p >= 0.75 ? "bg-terracotta" : p >= 0.5 ? "bg-amber" : "bg-sage";
@@ -77,7 +77,7 @@ export const Forecast = memo(function Forecast({ tables, reservations, now, at, 
           );
         })}
       </div>
-      <div className="relative mt-1 flex items-center gap-2">
+      <div className="relative flex items-center gap-2">
         <input type="range" min={0} max={slots.length - 1} value={Math.max(0, idx)} aria-label="Forecast time"
           onChange={(e) => { const i = Number(e.target.value); setAt(i === 0 ? null : slots[i].at); }}
           className="h-1.5 w-full cursor-pointer accent-emerald" />

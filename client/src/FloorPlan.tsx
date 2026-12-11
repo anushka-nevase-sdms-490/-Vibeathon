@@ -79,8 +79,11 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
           const left = t.view === "seated" && t.seated_until ? minsBetween(t.seated_until, now) : null;
           const used = left !== null ? Math.min(1, Math.max(0, 1 - left / 90)) : 0;
           const over = left !== null && left < 0;
+          const small = t.capacity <= 2;
           const sub =
-            t.view === "seated" ? (over ? `${-left}m over` : `${left}m left`)
+            t.view === "seated" ? (over ? `${-left}m over` : small ? `${left}m` : `${left}m left`)
+            : small && t.view === "soon" && t.nextBooking ? hhmm(t.nextBooking.start_at)
+            : small && t.view === "free" ? `${t.capacity} seats`
             : t.view === "soon" && t.nextBooking ? `${hhmm(t.nextBooking.start_at)} · ${t.nextBooking.party_size}p`
             : t.view === "cleaning" ? "Resetting"
             : `${t.capacity} seats`;
@@ -108,7 +111,7 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
                   outline: t.view === "cleaning" ? `${u(2)} dashed var(--color-slate)` : undefined, outlineOffset: u(-7),
                 }}>
                 <span className="font-extrabold leading-none text-cream" style={{ fontSize: fz(17, 13) }}>{t.name}</span>
-                <span className={`mt-[0.3cqw] flex items-center gap-[0.3cqw] font-bold ${over ? "text-terracotta" : s.text}`} style={{ fontSize: fz(9.5, 9) }}>
+                <span className={`mt-[0.3cqw] flex items-center gap-[0.3cqw] whitespace-nowrap font-bold ${over ? "text-terracotta" : s.text}`} style={{ fontSize: fz(9.5, 9) }}>
                   <s.Icon style={{ width: u(10), height: u(10) }} aria-hidden />{sub}
                 </span>
                 {t.view === "seated" && (
@@ -119,7 +122,7 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
               </button>
               {sug && (
                 <span className="pointer-events-none absolute z-10 whitespace-nowrap rounded-full bg-emerald font-bold text-white shadow-md"
-                  style={{ left: u(w / 2 - 14), top: u(-h / 2 - 30), fontSize: fz(9.5, 9), padding: `${u(2)} ${u(7)}` }}>
+                  style={{ left: 0, transform: "translateX(-50%)", top: u(-h / 2 - 34), fontSize: fz(9.5, 9), padding: `${u(2)} ${u(7)}` }}>
                   ★ Next: {sug.name.split(" ")[0]}
                 </span>
               )}

@@ -143,7 +143,7 @@ function Sidebar({ view, setView, state, onReset }: { view: "floor" | "timeline"
     { k: "timeline" as const, label: "Timeline", Icon: CalendarRange, hint: `${state.reservations.length} today` },
   ];
   return (
-    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-emerald p-5 text-white lg:flex">
+    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto bg-emerald p-5 text-white lg:flex">
       <div className="flex items-center gap-3">
         <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#f1cd7a] to-gold font-display text-xl font-bold italic text-emerald shadow-lg" aria-hidden>ML</div>
         <div>
@@ -163,8 +163,8 @@ function Sidebar({ view, setView, state, onReset }: { view: "floor" | "timeline"
         ))}
       </nav>
 
-      <div className="mt-auto space-y-3">
-        <div className="rounded-2xl bg-white/[.07] p-4 ring-1 ring-white/10">
+      <div className="mt-auto space-y-3 pt-4">
+        <div className="rounded-2xl bg-white/[.07] p-4 ring-1 ring-white/10 [@media(max-height:720px)]:hidden">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/45">Tonight's service</p>
           <p className="mt-1 font-display text-2xl font-bold">12:00 – 23:00</p>
           <p className="mt-1 text-xs text-white/60">90-min seatings · last seating 22:30</p>
