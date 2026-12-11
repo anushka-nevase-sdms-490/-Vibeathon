@@ -18,11 +18,16 @@ Restaurants still juggle a paper book, the phone and the host's memory. The resu
 | 4 | **Today's bookings** | In time order, with Seat / No-show / Cancel. Late guests (15+ min) are flagged. |
 | 5 | **Walk-in waitlist** | Gives an honest wait quote based on when fitting tables actually free up and who is ahead. The estimate updates live. |
 | ★ | **Who's next?** | For every free table, suggests the best party to seat: bookings due first, then walk-ins ranked by wait time and seat fit, with a one-line reason. One click seats them. |
+| ★ | **Service Forecast (unique)** | A time-travel slider above the floor plan. Drag or tap the busy-hours bar chart to see **the floor at any time tonight**: which tables will be taken, by whom, and when the rush peaks (e.g. "19:45 · 11 of 12 tables"). Hosts can plan walk-ins and spot the rush before it happens. |
 | + | **Timeline** | Each table's bookings across the day, with a "now" line. Gaps and busy periods are visible at a glance. |
 
-| Clash blocked + alternatives | Walk-ins with live quotes | Timeline |
+| Service Forecast (time travel) | Clash blocked + alternatives |
+|---|---|
+| ![](docs/screenshots/06-forecast.png) | ![](docs/screenshots/02-clash-blocked.png) |
+
+| Table details | Walk-ins with live quotes | Timeline |
 |---|---|---|
-| ![](docs/screenshots/02-clash-blocked.png) | ![](docs/screenshots/04-walkins.png) | ![](docs/screenshots/05-timeline.png) |
+| ![](docs/screenshots/03-table-detail.png) | ![](docs/screenshots/04-walkins.png) | ![](docs/screenshots/05-timeline.png) |
 
 ## How to run
 Needs Node 20+.

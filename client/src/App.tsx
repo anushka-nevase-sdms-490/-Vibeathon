@@ -7,6 +7,7 @@ import { api, ApiError, hhmm, minsBetween } from "./api";
 import type { Reservation, State, Suggestion, Table } from "./types";
 import { FloorPlan } from "./FloorPlan";
 import { Timeline } from "./Timeline";
+import { Forecast, forecastTables } from "./Forecast";
 import { BookingDialog } from "./BookingDialog";
 import { Avatar, Badge, Button, Field, inputCls, STATUS, Toasts, type ToastMsg } from "./ui";
 
@@ -18,6 +19,7 @@ export default function App() {
   const [selected, setSelected] = useState<number | null>(null);
   const [tab, setTab] = useState<"bookings" | "walkins">("bookings");
   const [view, setView] = useState<"floor" | "timeline">("floor");
+  const [at, setAt] = useState<string | null>(null); // forecast time; null = live
   const [booking, setBooking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toasts, setToasts] = useState<ToastMsg[]>([]);
@@ -86,10 +88,22 @@ export default function App() {
             </div>
             <div className="min-h-0 flex-1">
               {view === "floor"
-                ? <FloorPlan tables={state.tables} suggestions={state.suggestions} selected={selected} onSelect={setSelected} now={state.now} />
+                ? <div className="flex h-full flex-col">
+                    <Forecast tables={state.tables} reservations={state.reservations} now={state.now} at={at} setAt={(v) => { setAt(v); setSelected(null); }} />
+                    <div className="relative min-h-0 flex-1">
+                      <FloorPlan tables={at ? forecastTables(state.tables, state.reservations, at) : state.tables}
+                        suggestions={at ? [] : state.suggestions} selected={at ? null : selected}
+                        onSelect={at ? () => {} : setSelected} now={at ?? state.now} />
+                      {at && (
+                        <div className="pointer-events-none absolute left-1/2 top-[8%] -translate-x-1/2 rounded-full bg-emerald/90 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-white shadow-lg backdrop-blur">
+                          Forecast · {hhmm(at)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 : <div className="h-full overflow-auto"><Timeline tables={state.tables} reservations={state.reservations} now={state.now} onSelect={(id) => { setSelected(id); setView("floor"); }} /></div>}
             </div>
-            {view === "floor" && <TableDetail table={table} state={state} busy={busy} act={act} onClose={() => setSelected(null)} />}
+            {view === "floor" && !at && <TableDetail table={table} state={state} busy={busy} act={act} onClose={() => setSelected(null)} />}
           </section>
 
           {/* Right column: scrolls inside itself */}

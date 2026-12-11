@@ -44,6 +44,16 @@ export function seed() {
   res("Ananya Singh", "+91 98201 12345", 4, 90, "M2", "booked");
   res("Vikram Patel", "+91 98201 23456", 6, 120, "M5", "booked");
   res("Meera Pillai", "+91 98201 34567", 2, 150, "P2", "booked");
+  // The dinner rush (made-up guests) so the forecast shows a real peak
+  res("Ishaan Verma", "+91 98201 45678", 4, 120, "W3", "booked");
+  res("Kavya Reddy", "+91 98201 56789", 2, 120, "M4", "booked", "Anniversary");
+  res("Nikhil Bhatt", "+91 98201 67890", 2, 135, "W2", "booked");
+  res("Sharma family", "+91 98201 78901", 6, 135, "M3", "booked", "High chair");
+  res("Tara Menon", "+91 98201 89012", 3, 135, "P1", "booked");
+  res("Omar Siddiqui", "+91 98201 90123", 2, 150, "W1", "booked");
+  res("Lina D'Souza", "+91 98202 01234", 4, 150, "W4", "booked", "Birthday");
+  res("Rahul & Anjali", "+91 98202 12345", 4, 165, "M1", "booked");
+  res("Zoya Ahmed", "+91 98202 23456", 3, 195, "M2", "booked");
 
   db.prepare("UPDATE tables SET status='cleaning' WHERE id=?").run(id("P1"));
 

@@ -42,7 +42,13 @@
 **Do:** Click table **M1** on the floor → **Party left → reset table** → **Mark ready**.
 > "When a table frees up, the next best party appears straight away, tagged right on the floor."
 
-### 5. Honest walk-in quotes (2:15 – 2:35)
+### 5. Unique feature: Service Forecast (2:15 – 2:35)
+> "Most booking tools only show *now*. TableFlow can show the future."
+
+**Do:** In the **Service forecast** strip above the room, tap the tallest **red bar** (the peak, e.g. 19:45), or drag the slider.
+> "This is our floor at 7:45 tonight: 11 of 12 tables taken, and here's exactly who sits where. The host sees the rush coming, so they know a walk-in can take M6 now but not the window tables." → click **Back to live**.
+
+### 5b. Honest walk-in quotes (optional, if time allows)
 **Do:** **Walk-ins** tab → click **Add to waitlist** with empty fields (errors appear under each field) → fill *Kiran*, phone, **6** guests → **Add**.
 > "Inputs are checked in the browser and on the server. And the quote is **real**: it's worked out from when a fitting table actually frees up and who is ahead in the queue."
 
@@ -50,7 +56,7 @@
 **Do:** Sidebar → **Timeline**.
 > "For the manager: every table across the whole day, with a live *now* line. Gaps and pressure points are visible at a glance."
 
-> "**TableFlow:** no double bookings, the right table every time, honest waits, and one screen for the whole room. Built solo in 90 minutes with Claude Code: planned, built, browser-tested and documented. Thank you."
+> "**TableFlow:** no double bookings, the right table every time, a forecast of the rush before it happens, and one screen for the whole room. Built solo in 90 minutes with Claude Code: planned, built, browser-tested and documented. Thank you."
 
 ---
 
