@@ -18,9 +18,9 @@ function chairs(cap: number, w: number, h: number) {
 
 const CHAIR_FILL: Record<string, string> = {
   seated: "bg-terracotta border-terracotta",
-  soon: "bg-transparent border-saffron/80",
-  free: "bg-transparent border-sage/70",
-  cleaning: "bg-transparent border-slate/60",
+  soon: "bg-white border-amber",
+  free: "bg-white border-sage/70",
+  cleaning: "bg-white/70 border-slate/50",
 };
 
 export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected, onSelect, now }: {
@@ -28,32 +28,32 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
 }) {
   const suggested = new Map(suggestions.map((s) => [s.tableId, s]));
   return (
-    <div className="floor-wood relative h-[540px] overflow-hidden rounded-lg border border-line">
+    <div className="floor-wood relative h-[540px] overflow-hidden rounded-xl ring-1 ring-[#e2d5bd]">
       {/* ---- Room features ---- */}
       {/* Window wall */}
-      <div className="absolute inset-y-6 left-0 w-2 rounded-r bg-gradient-to-b from-sky-200/10 via-sky-200/30 to-sky-200/10" aria-hidden />
+      <div className="absolute inset-y-6 left-0 w-2 rounded-r bg-gradient-to-b from-sky-300/30 via-sky-400/60 to-sky-300/30" aria-hidden />
       <span className="absolute left-4 top-3 text-[11px] font-bold uppercase tracking-[0.2em] text-muted/80">Window</span>
       {/* Main room label + kitchen pass */}
       <span className="absolute left-[40%] top-3 text-[11px] font-bold uppercase tracking-[0.2em] text-muted/80">Main room</span>
       <div className="absolute left-[24%] right-[24%] top-0 flex h-2 items-center" aria-hidden><div className="h-full w-full rounded-b bg-raised" /></div>
-      <div className="absolute right-[26%] top-2 flex items-center gap-1 rounded-md border border-line bg-raised/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted">
+      <div className="absolute right-[26%] top-2 flex items-center gap-1 rounded-md bg-white/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted shadow-sm">
         <CookingPot className="size-3" aria-hidden /> Kitchen pass
       </div>
       {/* Bar counter */}
-      <div className="absolute bottom-14 left-[26%] flex h-7 w-[30%] items-center justify-center gap-1.5 rounded-full border border-line bg-gradient-to-b from-[#3b2a1c] to-[#2a1e14] text-[10px] font-bold uppercase tracking-wider text-muted shadow-inner">
+      <div className="absolute bottom-14 left-[26%] flex h-7 w-[30%] items-center justify-center gap-1.5 rounded-full border border-line bg-gradient-to-b from-[#6b4a2b] to-[#4a3220] text-[10px] font-bold uppercase tracking-wider text-[#f3dcb5] shadow-md">
         <Wine className="size-3" aria-hidden /> Bar
       </div>
       {/* Patio: divider, label, plants */}
-      <div className="absolute inset-y-0 right-[22%] w-px border-l-2 border-dashed border-line" aria-hidden />
+      <div className="absolute inset-y-0 right-[22%] w-px border-l-2 border-dashed border-[#c9b994]" aria-hidden />
       <div className="floor-patio absolute inset-y-0 right-0 w-[22%]" aria-hidden />
       <span className="absolute right-4 top-3 text-[11px] font-bold uppercase tracking-[0.2em] text-muted/80">Patio</span>
       {[["8%", "88%"], ["50%", "94%"], ["92%", "90%"], ["8%", "50%"]].map(([t, l], i) => (
-        <Leaf key={i} className="absolute size-5 -translate-x-1/2 text-sage/50" style={{ top: t, left: l }} aria-hidden />
+        <Leaf key={i} className="absolute size-5 -translate-x-1/2 text-sage/70" style={{ top: t, left: l }} aria-hidden />
       ))}
       {/* Divider between window bay and main room */}
-      <div className="absolute inset-y-10 left-[21%] w-px bg-line/70" aria-hidden />
+      <div className="absolute inset-y-10 left-[21%] w-px bg-[#d8c7a8]" aria-hidden />
       {/* Entrance */}
-      <div className="absolute bottom-0 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-t-lg border border-b-0 border-saffron/40 bg-raised px-5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-saffron/90">
+      <div className="absolute bottom-0 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-t-xl bg-emerald px-5 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-white">
         <DoorOpen className="size-3.5" aria-hidden /> Entrance · Host stand
       </div>
 
@@ -82,21 +82,21 @@ export const FloorPlan = memo(function FloorPlan({ tables, suggestions, selected
             <button onClick={() => onSelect(t.id)}
               aria-label={`Table ${t.name}, ${t.capacity} seats, ${s.label}${sug ? `, suggested: ${sug.name}` : ""}`} aria-pressed={isSel}
               style={{ width: w, height: h }}
-              className={`absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center overflow-hidden border-2 shadow-[0_6px_16px_rgba(0,0,0,.45)] backdrop-blur-[1px]
-                ${t.capacity <= 2 ? "rounded-full" : "rounded-md"} ${s.bg} ${s.border} bg-panel/85
-                transition-transform duration-150 hover:scale-105 ${isSel ? "ring-2 ring-cream ring-offset-2 ring-offset-ink" : ""} ${sug ? "suggest-pulse" : ""}`}>
-              <span className="font-display text-xl font-semibold leading-none">{t.name}</span>
+              className={`cloth absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center overflow-hidden border-[3px]
+                ${t.capacity <= 2 ? "rounded-full" : "rounded-2xl"} ${s.border}
+                transition-transform duration-200 hover:-translate-y-[54%] hover:scale-105 ${isSel ? "ring-4 ring-emerald/40" : ""} ${sug ? "suggest-pulse" : ""}`}>
+              <span className="font-display text-xl font-bold leading-none text-cream">{t.name}</span>
               <span className={`mt-0.5 flex items-center gap-0.5 text-[10px] font-semibold ${s.text}`}><s.Icon className="size-3" aria-hidden />{t.capacity <= 2 ? "" : s.label}</span>
               <span className={`text-[10px] ${left !== null && left < 0 ? "font-bold text-terracotta" : "text-muted"}`}>{sub}</span>
               {/* time-used bar for seated tables */}
               {t.view === "seated" && (
-                <span className="absolute inset-x-0 bottom-0 h-1 bg-ink/60" aria-hidden>
+                <span className="absolute inset-x-0 bottom-0 h-1.5 bg-[#efe6d6]" aria-hidden>
                   <span className={`block h-full ${left !== null && left < 0 ? "bg-terracotta" : left !== null && left < 15 ? "bg-saffron" : "bg-sage"}`} style={{ width: `${used * 100}%` }} />
                 </span>
               )}
             </button>
             {sug && (
-              <span className="pointer-events-none absolute z-10 whitespace-nowrap rounded-full bg-saffron px-2 py-0.5 text-[10px] font-black uppercase text-ink shadow"
+              <span className="pointer-events-none absolute z-10 whitespace-nowrap rounded-full bg-amber px-2 py-0.5 text-[10px] font-black uppercase text-[#3a2500] shadow-md"
                 style={{ left: w / 2 - 6, top: -h / 2 - 20 }}>
                 Next: {sug.name.split(" ")[0]}
               </span>

@@ -46,9 +46,12 @@ app.get("/api/state", (req, res) => {
   const reservations = db.prepare(
     "SELECT r.*, t.name AS table_name FROM reservations r LEFT JOIN tables t ON t.id = r.table_id WHERE substr(r.start_at,1,10) = ? ORDER BY r.start_at",
   ).all(date);
+  const sugg = suggestions();
+  const seatableNow = new Set(sugg.filter((s) => s.kind === "walkin").map((s) => s.id));
   const waitlist = (db.prepare("SELECT * FROM waitlist WHERE status = 'waiting' ORDER BY added_at").all() as WaitRow[]).map((w) => ({
     ...w,
-    liveWait: estimateWait(w.party_size, w),
+    // If "Who's next?" already has a table for them, their wait is 0 — keep both views consistent.
+    liveWait: seatableNow.has(w.id) ? 0 : estimateWait(w.party_size, w),
   }));
   const all = reservations as ReservationRow[];
   const done = all.filter((r) => r.status === "seated" || r.status === "completed");
@@ -59,7 +62,7 @@ app.get("/api/state", (req, res) => {
     seatedNow: tables.filter((t) => t.status === "seated").length,
     tables: tables.length,
   };
-  res.json({ now: nowLocal(), date, tables, reservations, waitlist, suggestions: suggestions(), stats });
+  res.json({ now: nowLocal(), date, tables, reservations, waitlist, suggestions: sugg, stats });
 });
 
 // ---- Check a slot before booking (live preview in the form) ----

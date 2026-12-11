@@ -93,10 +93,10 @@ export function BookingDialog({ today, onClose, onBooked }: { today: string; onC
         </Field>
 
         {/* Live table preview */}
-        <div className="min-h-16 rounded-md border border-line bg-ink/60 p-3 text-sm" aria-live="polite">
+        <div className="min-h-16 rounded-md border border-line bg-raised/60 p-3 text-sm" aria-live="polite">
           {checking ? <span className="flex items-center gap-2 text-muted"><Loader2 className="size-4 animate-spin" /> Checking tables…</span>
             : preview?.ok ? (
-              <p className="flex gap-2"><Wand2 className="mt-0.5 size-4 shrink-0 text-saffron" /><span><b className="text-saffron">Table {preview.table}</b> — {preview.reason}</span></p>
+              <p className="flex gap-2"><Wand2 className="mt-0.5 size-4 shrink-0 text-saffron" /><span><b className="text-emerald-2">Table {preview.table}</b> — {preview.reason}</span></p>
             ) : preview && !preview.ok ? (
               <div>
                 <p className="font-semibold text-terracotta">Fully booked for {f.partySize} at {f.time}. No double-booking allowed.</p>
@@ -105,7 +105,7 @@ export function BookingDialog({ today, onClose, onBooked }: { today: string; onC
                     <span className="text-muted">Free instead:</span>
                     {preview.alternatives.map((a) => (
                       <button key={a} type="button" onClick={() => setF((p) => ({ ...p, time: hhmm(a) }))}
-                        className="rounded-full border border-saffron/60 px-3 py-1 font-semibold text-saffron hover:bg-saffron/10">{hhmm(a)}</button>
+                        className="rounded-full border border-emerald/40 bg-white px-3 py-1 font-bold text-emerald-2 hover:bg-emerald hover:text-white">{hhmm(a)}</button>
                     ))}
                   </div>
                 ) : <p className="mt-1 text-muted">No nearby time works — try another day.</p>}
@@ -117,7 +117,7 @@ export function BookingDialog({ today, onClose, onBooked }: { today: string; onC
         <div className="flex justify-end gap-2">
           <Button onClick={() => dlg.current?.close()}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={saving || (preview !== null && !preview.ok)}>
-            {saving && <Loader2 className="size-4 animate-spin" />} Confirm booking
+            {saving && <Loader2 className="size-4 animate-spin" />} Confirm reservation
           </Button>
         </div>
       </form>

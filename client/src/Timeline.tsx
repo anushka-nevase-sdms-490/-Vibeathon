@@ -7,8 +7,8 @@ const toMin = (s: string) => Number(s.slice(11, 13)) * 60 + Number(s.slice(14, 1
 const pct = (m: number) => `${((Math.min(Math.max(m, OPEN), CLOSE) - OPEN) / SPAN) * 100}%`;
 
 const BAR: Record<string, string> = {
-  booked: "bg-saffron/25 border-saffron/70 text-saffron",
-  seated: "bg-terracotta/25 border-terracotta/70 text-terracotta",
+  booked: "bg-amber/20 border-amber text-[#7a4a00]",
+  seated: "bg-terracotta/15 border-terracotta text-terracotta",
   completed: "bg-raised border-line text-muted",
 };
 
@@ -19,7 +19,7 @@ export const Timeline = memo(function Timeline({ tables, reservations, now, onSe
   const nowM = toMin(now);
   const hours = Array.from({ length: 12 }, (_, i) => 12 + i);
   return (
-    <div className="overflow-x-auto rounded-lg card p-3">
+    <div className="overflow-x-auto rounded-xl bg-raised/40 p-3 ring-1 ring-line">
       <div className="min-w-[760px]">
         <div className="relative ml-14 h-6 text-[11px] text-muted">
           {hours.map((h) => <span key={h} className="absolute -translate-x-1/2" style={{ left: pct(h * 60) }}>{h}:00</span>)}
@@ -47,7 +47,7 @@ export const Timeline = memo(function Timeline({ tables, reservations, now, onSe
           {nowM >= OPEN && nowM <= CLOSE && (
             <div className="pointer-events-none absolute inset-y-0 left-14 right-0">
               <div className="absolute inset-y-0 w-0.5 bg-sage" style={{ left: pct(nowM) }}>
-                <span className="absolute -top-1 left-1 rounded bg-sage px-1 text-[10px] font-bold text-ink">now</span>
+                <span className="absolute -top-1 left-1 rounded bg-sage px-1 text-[10px] font-bold text-white">now</span>
               </div>
             </div>
           )}
