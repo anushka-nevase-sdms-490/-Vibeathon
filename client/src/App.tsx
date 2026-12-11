@@ -9,7 +9,8 @@ import { FloorPlan } from "./FloorPlan";
 const FloorPlan3D = lazy(() => import("./FloorPlan3D")); // Three.js loads only when 3D is shown
 import { Timeline } from "./Timeline";
 import { Forecast, forecastTables } from "./Forecast";
-import { BookingDialog } from "./BookingDialog";
+import { BookingDialog, type Booked } from "./BookingDialog";
+import { BookingReplay } from "./BookingReplay";
 import { Avatar, Badge, Button, Field, inputCls, STATUS, Toasts, type ToastMsg } from "./ui";
 
 type Act = (fn: () => Promise<unknown>, ok: string) => Promise<void>;
@@ -21,6 +22,7 @@ export default function App() {
   const [tab, setTab] = useState<"next" | "bookings" | "walkins" | "auto">("next");
   const [auto, setAuto] = useState(false); // Autopilot: the system seats, holds and releases tables by itself
   const [log, setLog] = useState<AutoEntry[]>([]);
+  const [replay, setReplay] = useState<Booked | null>(null); // animated replay after a booking
   const [brief, setBrief] = useState<Brief | "loading" | null>(null);
   const [view, setView] = useState<"floor" | "timeline">("floor");
   const [at, setAt] = useState<string | null>(null); // forecast time; null = live
@@ -186,7 +188,9 @@ export default function App() {
       </main>
 
       {booking && <BookingDialog today={state.now.slice(0, 10)} onClose={() => setBooking(false)}
-        onBooked={(m) => { setBooking(false); toast("ok", m); load(); }} />}
+        onBooked={(m, info) => { setBooking(false); toast("ok", m); setReplay(info); load(); }} />}
+      {replay && <BookingReplay info={replay} tables={state.tables} busy={busy} onClose={() => setReplay(null)}
+        onCancel={() => { const r = replay; setReplay(null); act(() => api(`/reservations/${r.id}`, { method: "PATCH", body: { status: "cancelled" } }), `Cancelled ${r.name}'s booking — table ${r.table} released.`); }} />}
       <Toasts items={toasts} dismiss={dismiss} />
     </div>
   );

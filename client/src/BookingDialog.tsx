@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AlertTriangle, CalendarPlus, Loader2, Star, Wand2, X } from "lucide-react";
 import type { Guest } from "./types";
+export type Booked = { id: number; table: string; name: string; party: number; time: string; date: string; reason: string; guest: Guest | null };
 import { TablePicker, type PickTable } from "./TablePicker";
 import { api, ApiError, hhmm } from "./api";
 import { Button, Field, inputCls } from "./ui";
@@ -13,7 +14,7 @@ const nextQuarter = () => {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
 
-export function BookingDialog({ today, onClose, onBooked }: { today: string; onClose: () => void; onBooked: (msg: string) => void }) {
+export function BookingDialog({ today, onClose, onBooked }: { today: string; onClose: () => void; onBooked: (msg: string, info: Booked) => void }) {
   const [f, setF] = useState({ guestName: "", phone: "", partySize: "2", date: today, time: nextQuarter(), notes: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<Preview>(null);
@@ -67,8 +68,9 @@ export function BookingDialog({ today, onClose, onBooked }: { today: string; onC
     if (Object.keys(errs).length) return;
     setSaving(true); setFormError("");
     try {
-      const r = await api<{ table: string; reason: string }>("/reservations", { method: "POST", body: { ...f, partySize: n, ...(chosen ? { tableId: chosen } : {}) } });
-      onBooked(`Booked ${f.guestName.trim()} (${n}) at ${f.time} → table ${r.table}. ${r.reason}`);
+      const r = await api<{ id: number; table: string; reason: string }>("/reservations", { method: "POST", body: { ...f, partySize: n, ...(chosen ? { tableId: chosen } : {}) } });
+      onBooked(`Booked ${f.guestName.trim()} (${n}) at ${f.time} → table ${r.table}. ${r.reason}`,
+        { id: r.id, table: r.table, name: f.guestName.trim(), party: n, time: f.time, date: f.date, reason: r.reason, guest });
     } catch (err) {
       if (err instanceof ApiError) {
         setErrors((err.data.fields as Record<string, string>) ?? {});
